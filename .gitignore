@@ -1,0 +1,10 @@
+.godot/
+builds/
+*.exe
+*.pck
+*.log
+*.tmp
+*.bak
+__pycache__/
+.DS_Store
+.env
