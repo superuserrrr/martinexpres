@@ -96,7 +96,14 @@ func test():
 		printerr("Could not save new edge pieces")
 		quit(1)
 		return
-	print("Save, recovery, v1 and v2 layouts, new grid limits OK")
+	g.choose_engine(g.ROSE)
+	g.train=0
+	g.load_player()
+	if g.train!=g.ROSE or g.layouts[2]!=expanded:
+		printerr("Pink engine or saved layout lost")
+		quit(1)
+		return
+	print("Save, recovery, v1 and v2 layouts, new grid limits and pink engine OK")
 	g.snd.silence()
 	await create_timer(.30).timeout
 	g.queue_free()

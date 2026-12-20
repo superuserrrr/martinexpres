@@ -163,7 +163,7 @@ func test_selectors():
 
 func test_extras():
 	g.do_action("depot")
-	await snap("seis")
+	await snap("siete")
 	tap(1030,825)
 	check(g.train==g.TRAM and g.snd.voice.stream==g.snd.clips.tranvia,"green tram")
 	g.do_action("slot0")
@@ -202,7 +202,7 @@ func test_extras():
 	g.choose_engine(0)
 	g.start_journey()
 	for i in 61: g._process(.0167)
-	check(g.smoke.size()>1,"steam chimney")
+	check(g.smoke.size()>1 and g.hearts.is_empty(),"original steam chimney")
 	await snap("vapor")
 	g.choose_engine(2)
 	g.start_journey()
@@ -222,6 +222,53 @@ func test_extras():
 	g.start_journey()
 	g.accelerate()
 	check(g.flare==0,"no pulse in calm mode")
+	g.calm=false
+
+func test_pink_steam():
+	g.do_action("depot")
+	await snap("cochera_rosa")
+	check(g.button_at(Vector2(1270,56))=="challenges","depot challenges still accessible")
+	tap(1040,915)
+	check(g.page==g.EDIT and g.train==g.ROSE,"pink train by touch")
+	check(g.snd.voice.stream==g.snd.clips.rosa and g.note==g.engine_name(),"pink train voice and name")
+	g.do_action("depot")
+	g.key_action(KEY_DOWN)
+	check(g.depot_choice==0,"wrap to first engine")
+	g.key_action(KEY_UP)
+	g.key_action(KEY_SPACE)
+	check(g.train==g.ROSE and g.page==g.EDIT,"pink train by keyboard")
+	g.do_action("slot0")
+	g.new_layout(0)
+	g.start_journey()
+	for i in 139: g._process(.0167)
+	check(g.hearts.size()>=3 and g.smoke.is_empty(),"hearts instead of smoke")
+	await snap("rosa")
+	g.key_action(KEY_H)
+	check(g.snd.channels[(g.snd.index+8)%9].stream==g.snd.clips.horn6,"pink whistle")
+	g.paused=true
+	for i in 75: g._process(.0167)
+	check(g.hearts.is_empty(),"hearts dissolve")
+	g.do_action("edit")
+	g.do_action("collect")
+	for i in 65: g._process(.0167)
+	check(g.duel and g.train==g.ROSE and not g.hearts.is_empty(),"collect with pink steam")
+	g.enter_crash()
+	for i in 67: g._process(.0167)
+	await snap("rosa_lenta")
+	g.do_action("fix")
+	check(g.page==g.EDIT and g.train==g.ROSE and g.hearts.is_empty(),"repair pink engine")
+	g.do_action("hill")
+	g.arm()
+	g.power=.67
+	g.release_charge()
+	for i in 49: g._process(.0167)
+	check(g.hearts.size()>1 and g.smoke.is_empty(),"hearts on the hill")
+	await snap("rosa_tibidabo")
+	g.do_action("edit")
+	g.calm=true
+	g.start_journey()
+	for i in 72: g._process(.0167)
+	check(g.hearts.is_empty() and g.smoke.is_empty(),"calm mode")
 	g.calm=false
 
 func test_all():
@@ -311,7 +358,7 @@ func test_all():
 	g.release_charge()
 	for i in 260: g._process(.0167)
 	check(g.popup=="win","hill stop")
-	for i in 6:
+	for i in g.NAMES.size():
 		g.choose_engine(i)
 		g.do_action("slot1")
 		g.start_journey()
@@ -333,6 +380,7 @@ func test_all():
 	check(g.page==g.EDIT,"no-tracks check")
 	await test_selectors()
 	await test_extras()
+	await test_pink_steam()
 	g.change(g.TITLE)
 	g.do_action("settings")
 	await snap("ajustes")

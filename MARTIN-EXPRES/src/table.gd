@@ -32,6 +32,8 @@ var travel_time:=0.0
 var collected:=0
 var tokens:=[]
 var smoke:=[]
+var hearts:=[]
+const HEART_LIFETIME=1.16
 var flashy:=[]
 var car_count:=2
 var turnpos:=INVALID
@@ -309,7 +311,7 @@ func show_convoy():
 
 func table_header():
 	btn("home",Rect2(18,12,77,75),"",CREAM,"home")
-	btn("depot",Rect2(108,12,386,75),engine_name(),TEAL,"heart" if train==1 else "star" if train==0 else "train",32)
+	engine_button(Rect2(108,12,386,75),32)
 	if page==EDIT:
 		btn("saves",Rect2(509,12,236,75),"MI MAQUETA",CREAM,"folder",28)
 		btn("challenges",Rect2(760,12,204,75),"RETOS",GOLD,"star",32)
@@ -385,6 +387,12 @@ func particle_effects():
 		if not flake[3]: draw_line(p,tail,Color(.92,.2,0,strength*.76),6,true)
 		draw_line(p,tail,col,4,true)
 		draw_circle(p,2.7,Color(1,1,.82,strength),true,-1,true)
+	for heart in hearts:
+		var u=heart[1]/HEART_LIFETIME
+		var drift=sin(heart[2]+u*5.0)
+		var size=1.6 if page==HILL else 1.0
+		var center=heart[0]+Vector2(-13+12*drift,-102)*u*size
+		steam_heart(center,(16+34*sqrt(u))*size,1-smoothstep(.55,1.0,u),drift*.16)
 	for cloud in smoke:
 		var t=cloud[1]
 		var center=cloud[0]+Vector2(-17*t+7*sin(6*t),-73*t)

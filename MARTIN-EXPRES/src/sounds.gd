@@ -1,7 +1,7 @@
 extends Node
-const NAMES = ["martin","diesel","electric","maglev","hyper","tranvia"]
+const NAMES = ["martin","diesel","electric","maglev","hyper","tranvia","rosa"]
 const ARRIVAL = ["sants","cornella","escuela","avis","yayos","prima"]
-const NEW_CLIPS = ["martin","tope","cornella","escuela","paradas","electricos","ave","iryo","rodalies","miranda","izquierda","derecha","vias","nom_co","nom_es","nom_sa","basilica","tranvia","horn5","biela0","biela1","tunel","cumbre","avis","yayos","prima","nom_av","nom_ya","nom_pr","camino2","camino3"]
+const NEW_CLIPS = ["martin","tope","cornella","escuela","paradas","electricos","ave","iryo","rodalies","miranda","izquierda","derecha","vias","nom_co","nom_es","nom_sa","basilica","tranvia","horn5","biela0","biela1","tunel","cumbre","avis","yayos","prima","nom_av","nom_ya","nom_pr","camino2","camino3","rosa","horn6"]
 var voice := AudioStreamPlayer.new()
 var intro := AudioStreamPlayer.new()
 const FORMATS=["mp3","ogg","wav"]

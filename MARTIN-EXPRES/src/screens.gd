@@ -41,36 +41,48 @@ func depot():
 	draw_rect(AREA,Color("00383b38"))
 	btn("back",Rect2(25,18,88,84),"",CREAM,"back")
 	plaque(Rect2(520,14,560,91),"MI COCHERA",50)
+	btn("challenges",Rect2(1114,16,334,86),"RETOS",GOLD,"star",37)
 	btn("sound",Rect2(1480,18,90,84),"",CREAM,"silent" if muted else "sound")
-	var descriptions=["VAPOR  ·  CARBÓN Y AGUA","DIÉSEL  ·  GASOIL","AVE  ·  IRYO  ·  RODALIES","LEVITACIÓN MAGNÉTICA","CÁPSULA EN UN TUBO","TRAMBAIX  ·  CORNELLÀ"]
-	for i in 6:
-		var y=180+i*129
-		var rect=Rect2(131,y-60,1338,120)
+	var descriptions=["VAPOR  ·  CARBÓN Y AGUA","DIÉSEL  ·  GASOIL","AVE  ·  IRYO  ·  RODALIES","LEVITACIÓN MAGNÉTICA","CÁPSULA EN UN TUBO","TRAMBAIX  ·  CORNELLÀ","CORAZONES DE VAPOR"]
+	for i in NAMES.size():
+		var y=172+i*124
+		var rect=Rect2(131,y-58,1338,116)
 		var focus=depot_choice==i or hot=="train"+str(i)
 		register("train"+str(i),rect)
 		box(Rect2(rect.position+Vector2(0,6),rect.size),SHADOW,36)
-		box(rect,Color("fff1a4") if focus else Color("fff3d4"),36,GOLD if focus else TEAL,5)
+		var tone=Color("fff1a4") if focus else Color("fff3d4")
+		if i==ROSE: tone=Color("ffcee1") if focus else Color("ffe6ef")
+		box(rect,tone,36,GOLD if focus else RASPBERRY if i==ROSE else TEAL,5)
 		box(rect.grow(-9),Color.TRANSPARENT,28,Color("ebbf70"),2)
 		if i==1: icon("heart",Vector2(187,y-10),37,RED)
 		if i==0:
 			icon("star",Vector2(187,y-13),38,Color("ffa309"))
 			label("EL TREN FAVORITO",Vector2(377,y-35),31,TEAL,332)
 			label("DE MARTÍN",Vector2(377,y-3),34,TEAL,332)
+		elif i==ROSE:
+			icon("heart",Vector2(187,y-13),38,RASPBERRY)
+			label("TREN ESPECIAL",Vector2(377,y-34),30,RASPBERRY,332)
+			label(pink_name.trim_prefix("TREN ESPECIAL "),Vector2(377,y-2),34,RASPBERRY,332)
 		else: label(NAMES[i],Vector2(377,y-14),40,TEAL,332)
-		label(descriptions[i],Vector2(377,y+(33 if i==0 else 26)),23,Color("865326"),395)
+		label(descriptions[i],Vector2(377,y+(32 if i in [0,ROSE] else 26)),23,Color("865326"),395)
 		var rail=y+43
-		if i<3 or i==TRAM:
+		if i<3 or i in [TRAM,ROSE]:
 			for j in 23:
 				draw_line(Vector2(619+j*29,rail),Vector2(616+j*29,rail+8),Color("965024"),14)
 			draw_line(Vector2(601,rail),Vector2(1280,rail),Color("564437"),5)
 			draw_line(Vector2(601,rail-3),Vector2(1280,rail-3),Color("e1ac6d"),3)
-			var w=[185,239,213,0,0,181][i]
+			var w=[185,239,213,0,0,181,160][i]
 			var source=engine_source(i)
 			vehicle(i,Vector2(1130,rail-w*source.size.y/source.size.x*.5+3),w)
-			var cw=[152,173,210,0,0,181][i]
-			var ch=[.54,.51,.37,0,0,.415][i]*cw
+			var cw=[152,173,210,0,0,181,141][i]
+			var ch=[.54,.51,.37,0,0,.415,.61][i]*cw
 			for j in (1 if i==2 else 2):
+				if i==ROSE and j==1: ch=cw*PINK_CAR.size.y/PINK_CAR.size.x
 				vehicle(i,Vector2(1130-w*.5-cw*(.5+j)+4,rail-ch*.5+2),cw,j+1)
+			if i==ROSE:
+				for j in 3:
+					var bob=0.0 if calm else sin(age*3+j*1.6)*4
+					steam_heart(Vector2(1224+39*j,y-9-9*j+bob),31+10*j,1.0,.13*(j-1))
 		else:
 			if i==3:
 				box(Rect2(607,y+41,668,13),Color("3786ac"),6,TEAL,2)
@@ -85,7 +97,6 @@ func depot():
 		draw_circle(Vector2(1390,y+3),45,Color("27602b"),true,-1,true)
 		draw_circle(Vector2(1390,y),44,GREEN,true,-1,true)
 		icon("play",Vector2(1391,y),41,CREAM)
-	btn("challenges",Rect2(562,895,476,87),"RETOS",GOLD,"star",37)
 
 func picker():
 	if popup=="electricos":
@@ -147,7 +158,7 @@ func over_menu():
 			btn("music",Rect2(423,579,750,80),"MÚSICA DE INICIO",GOLD,"play",33)
 			btn("screen",Rect2(423,672,373,80),"PANTALLA",BLUE,"",32)
 			btn("quit",Rect2(810,672,363,80),"SALIR",RED,"",32)
-			label("MARTIN EXPRES   ·   0.4.0",Vector2(800,789),24)
+			label("MARTIN EXPRES   ·   0.5.0",Vector2(800,789),24)
 		"music":
 			label("Solo suena una vez al abrir el juego.",Vector2(800,344),35)
 			label("MP3, WAV u OGG  ·  Se guarda en este equipo.",Vector2(800,405),27)
@@ -207,7 +218,7 @@ func over_menu():
 func side_nav():
 	draw_texture_rect(SKY,AREA,false)
 	btn("edit",Rect2(24,22,93,92),"",CREAM,"back")
-	btn("depot",Rect2(133,22,415,91),engine_name(),TEAL,"heart" if train==1 else "star" if train==0 else "train",34)
+	engine_button(Rect2(133,22,415,91),34)
 
 func slope(x:float) -> float:
 	var a=clampf((x-244)/774.0,0.0,1.0)*PI
@@ -306,6 +317,9 @@ func toy_puff():
 		if u<0 or u>1: continue
 		var p=Vector2(693+51*sin(2.4*i)+u*32,617-156*u)
 		var size=8+u*24
+		if train==ROSE:
+			steam_heart(p,size*2.7,1-u*u,.18*sin(i+u*5))
+			continue
 		draw_circle(p,size,Color(.29,.37,.45,.6*(1-u)),true,-1,true)
 		draw_circle(p-Vector2(5,6),size*.75,Color(.88,.94,.98,.85*(1-u)),true,-1,true)
 	for i in 3:
@@ -343,21 +357,21 @@ func crash_view():
 	var loco_at=Vector2(start_x+218*airborne-186*minf(1,t/1.55),555-302*rise)
 	var tilt=-.21*airborne
 	if calm: tilt=0
-	if not done and not calm:
+	if not done and not calm and train!=ROSE:
 		for i in 8:
 			var p=loco_at+Vector2(55-i*14,-81-12*i)
 			draw_circle(p,12+i*3,Color(1,1,1,.62*airborne))
 		panot(loco_at+Vector2(-55,-147),96,Color(1,1,1,.9*airborne))
 	# Body and running gear separate as independent rigid toy parts.
 	var rect=engine_source(train)
-	var sheet=LOCAL if train==TRAM else FAST if train==2 and electric<2 else TRAINS
+	var sheet=PINK if train==ROSE else LOCAL if train==TRAM else FAST if train==2 and electric<2 else TRAINS
 	var whole_width=448.0 if train not in [3,4] else 507.0
 	var scale_part=whole_width/rect.size.x
 	var loose=clampf(t*5,0,1)
 	var body_height=rect.size.y*scale_part
 	var ybase=636-body_height/2
 	loco_at.y+=ybase-555
-	var axle_height=66 if sheet==FAST else [81,57,51,43,33,42][train]
+	var axle_height=66 if sheet==FAST else [81,57,51,43,33,42,138][train]
 	var top=rect
 	top.size.y-=axle_height
 	var bottom=Rect2(rect.position+Vector2(0,top.size.y),Vector2(rect.size.x,axle_height))
@@ -367,6 +381,11 @@ func crash_view():
 	chassis+=Vector2(-65*roll,105*rise+roll*37)*loose
 	sprite(sheet,bottom,chassis,whole_width,tilt+roll*.17)
 	sprite(sheet,top,loco_at+part_offset.rotated(tilt),whole_width,tilt)
+	if train==ROSE and not done and not calm:
+		var funnel=loco_at+Vector2(114,-130).rotated(tilt)
+		for i in 5:
+			var u=fposmod(elapsed*.8+i*.2,1.0)
+			steam_heart(funnel+Vector2(-164*u,-108*u-23),44+47*u,airborne*(1-u*u),.22*sin(i+u*4))
 	for i in 14:
 		var speed_y=470+(i*79)%372
 		var gravity=1030.0
@@ -394,7 +413,7 @@ func crash_view():
 		if calm: spin=0
 		match i%5:
 			0:
-				if train==0: prop(6,p,95 if i==0 else 84,spin)
+				if train in [0,ROSE]: prop(6,p,95 if i==0 else 84,spin)
 				elif train not in [3,4]:
 					draw_circle(p,42,NAVY,true,-1,true)
 					draw_circle(p,37,Color("707981"),true,-1,true)

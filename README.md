@@ -2,15 +2,24 @@
 
 Juego de trenes en 2D hecho con Godot. Construye una maqueta, coloca paradas y cambia los desvíos mientras el tren recorre una Barcelona de juguete.
 
-![Tranvía verde en un circuito con desvíos y estaciones](docs/tranvia.png)
+**[Descargar el instalador para Windows de 64 bits (.exe)](https://github.com/superuserrrr/martinexpres/releases/latest/download/MARTIN-EXPRES-Instalador.exe)**
+
+Cierra el juego si lo tienes abierto, ejecuta el instalador y abre **MARTIN EXPRES** desde el escritorio. La actualización conserva las maquetas. El instalador no tiene firma digital y Windows puede mostrar un aviso de editor desconocido.
+
+También puedes [descargar la versión portátil](https://github.com/superuserrrr/martinexpres/releases/latest/download/MARTIN-EXPRES-Portable.zip). Extrae el ZIP completo y abre `MARTIN EXPRES.exe` en la carpeta extraída.
+
+![Locomotora rosa soltando corazones de vapor en el Tibidabo](docs/tibidabo.png)
 
 ## Cómo jugar
 
-1. Elige un tren y coloca piezas en la cuadrícula. Las paradas se pueden poner sobre una vía o a su lado.
-2. Pulsa **Iniciar**. Toca una palanca roja para cambiar de ruta y **Pitar** para hacer sonar el tren.
-3. En **Retos** puedes recoger vagones en tres niveles, subir al Tibidabo o sincronizar dos trenes futuristas.
+1. Elige uno de los siete vehículos de **Mi cochera**. La locomotora rosa de la última fila suelta corazones de vapor.
+2. Coloca piezas en la cuadrícula. Las paradas se pueden poner sobre una vía o a su lado.
+3. Pulsa **Iniciar**. Toca una palanca roja para cambiar de ruta y **Pitar** para hacer sonar el tren.
+4. En **Retos** puedes recoger vagones en tres niveles, subir al Tibidabo o sincronizar dos trenes futuristas.
 
 Usa **Espacio** para iniciar o pausar, **↑** y **↓** para regular la velocidad, **←** o **→** para cambiar el próximo desvío y **H** para pitar.
+
+![Tranvía verde en un circuito con desvíos y estaciones](docs/tranvia.png)
 
 ## Abrir el proyecto
 

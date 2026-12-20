@@ -3,6 +3,13 @@ const Rail = preload("res://src/railway.gd")
 const Sound = preload("res://src/sounds.gd")
 const TRAINS = preload("res://art/trenes.png")
 const TRAM = 5
+const ROSE = 6
+const PINK = preload("res://art/rosa.png")
+const PINK_ENGINE = Rect2(11,128,647,385)
+const PINK_TENDER = Rect2(686,171,550,334)
+const PINK_CAR = Rect2(12,735,627,409)
+const VAPOR_HEART = Rect2(648,689,597,486)
+const RASPBERRY = Color("a31455")
 const LOCAL = preload("res://art/trambaix.png")
 const TRAM_CAB = Rect2(19,125,704,292)
 const TRAM_MIDDLE = Rect2(810,21,703,396)
@@ -23,7 +30,7 @@ const GREEN = Color("20a626")
 const RED = Color("ec4929")
 const BLUE = Color("009cce")
 const SHADOW = Color(0.10,0.12,0.08,0.24)
-const NAMES = ["EL TREN FAVORITO DE MARTÍN","EL TREN DE PAPÁ","ELÉCTRICO","MAGLEV","HYPERLOOP","TRANVÍA"]
+const NAMES = ["EL TREN FAVORITO DE MARTÍN","EL TREN DE PAPÁ","ELÉCTRICO","MAGLEV","HYPERLOOP","TRANVÍA","TREN ESPECIAL ROSA"]
 const ELECTRICS = ["AVE","IRYO","RODALIES"]
 const STOPS = ["SANTS","CORNELLÀ","ESCOLA SAGRADA FAMÍLIA","CASA AVIS","CASA YAYOS","CASA PRIMA"]
 const PICK_VOICE = {"electricos":["ave","iryo","rodalies"],"paradas":["nom_sa","nom_co","nom_es","nom_av","nom_ya","nom_pr"],"vias":["izquierda","derecha"]}
@@ -43,6 +50,7 @@ var hot := ""
 var held := ""
 var age := 0.0
 var train := 1
+var pink_name:String=ProjectSettings.get_setting("trains/pink_name",NAMES[ROSE])
 var electric := 0
 var stop_kind := Rail.Stop.SANTS
 var point_hand := 0
@@ -207,12 +215,21 @@ func station_sprite(id:int,at:Vector2,w:float):
 	else: sprite(ITEMS if id==Rail.Stop.SANTS else CORNELLA,STATIONS[id],at,w)
 
 func engine_name() -> String:
+	if train==ROSE: return pink_name
 	return ELECTRICS[electric] if train==2 else NAMES[train]
+
+func engine_button(rect:Rect2,size:int):
+	var badge="heart" if train in [1,ROSE] else "star" if train==0 else "train"
+	btn("depot",rect,engine_name(),RASPBERRY if train==ROSE else TEAL,badge,size)
+
+func steam_heart(at:Vector2,width:float,alpha:=1.0,tilt:=0.0):
+	sprite(PINK,VAPOR_HEART,at,width,tilt,false,alpha)
 
 func engine_voice(n:int) -> String:
 	return PICK_VOICE.electricos[electric] if n==2 else Sound.NAMES[n]
 
 func engine_source(n:int) -> Rect2:
+	if n==ROSE: return PINK_ENGINE
 	if n==TRAM: return TRAM_CAB
 	return FAST_LOCO[electric] if n==2 and electric<2 else ENGINE[n]
 
@@ -223,7 +240,9 @@ func electric_vehicle(model:int,at:Vector2,w:float,coach:=false,ang:=0.0,flip:=f
 		sprite(FAST,FAST_CAR[model] if coach else FAST_LOCO[model],at,w,ang,flip)
 
 func vehicle(n:int,at:Vector2,w:float,i:=0,ang:=0.0,flip:=false):
-	if n==TRAM:
+	if n==ROSE:
+		sprite(PINK,PINK_ENGINE if i==0 else PINK_TENDER if i==1 else PINK_CAR,at,w,ang,flip)
+	elif n==TRAM:
 		if i==1:
 			sprite(LOCAL,TRAM_MIDDLE,at+Vector2(0,-.074*w).rotated(ang),w,ang,flip)
 		else: sprite(LOCAL,TRAM_CAB,at,w,ang,flip if i==0 else not flip)

@@ -7,10 +7,10 @@ InstallDir "$LOCALAPPDATA\Programs\MartinExpres"
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
 SetOverwrite on
-VIProductVersion "0.4.0.0"
+VIProductVersion "0.5.0.0"
 VIAddVersionKey "ProductName" "MARTIN EXPRES"
 VIAddVersionKey "FileDescription" "Instalador de MARTIN EXPRES"
-VIAddVersionKey "FileVersion" "0.4.0"
+VIAddVersionKey "FileVersion" "0.5.0"
 VIAddVersionKey "LegalCopyright" "MARTIN EXPRES"
 !define MUI_ICON "Panot.ico"
 !define MUI_UNICON "Panot.ico"
@@ -47,7 +47,7 @@ Section "Juego"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "MARTIN EXPRES"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\MARTIN EXPRES.exe"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.4.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.5.0"
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
 SectionEnd

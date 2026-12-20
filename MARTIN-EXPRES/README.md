@@ -20,6 +20,10 @@ En Linux, desde la raíz que contiene el proyecto y `package`, instala Godot con
 
 Dentro de la carpeta del proyecto, ejecuta `godot --headless --import` y después `godot --headless --script res://tests/rails.gd`, `godot --headless --script res://tests/saving.gd` y `godot --headless --script res://tests/check.gd`. Para capturar imágenes del banco de pruebas, define `MARTIN_CAPTURE` con la ruta absoluta de una carpeta existente y ejecuta la última orden con pantalla virtual en lugar de `--headless`.
 
+## Novedades de la versión 0.5
+
+La séptima fila de la cochera permite elegir la locomotora rosa. Tiene ténder, coche de pasajeros, silbato y corazones de vapor. La selección queda guardada junto a las maquetas. El botón **Retos** está en la parte superior de la cochera.
+
 ## Novedades de la versión 0.4
 
 Las paradas tienen su propia capa y conservan la forma de las vías. Las maquetas anteriores se convierten al abrirlas. Hay seis paradas, un tranvía articulado y tres circuitos de recogida de vagones. Pulsa **Pitar** o **H** durante el viaje. En ajustes puedes elegir una melodía local de portada y desactivar los efectos intensos con el movimiento suave.

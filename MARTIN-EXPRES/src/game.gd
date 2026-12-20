@@ -62,7 +62,7 @@ func load_player():
 		if saved.size()!=3: continue
 		layouts=saved
 		if data.get("slot") is float or data.get("slot") is int: slot=clampi(int(data.slot),0,2)
-		if data.get("train") is float or data.get("train") is int: train=clampi(int(data.train),0,TRAM)
+		if data.get("train") is float or data.get("train") is int: train=clampi(int(data.train),0,NAMES.size()-1)
 		# The original electric train was the orange regional service.
 		electric=2 if train==2 else 0
 		if data.get("electric") is float or data.get("electric") is int: electric=clampi(int(data.electric),0,2)
@@ -150,6 +150,7 @@ func change(where:int):
 	paint_mode=false
 	elapsed=0
 	smoke.clear()
+	hearts.clear()
 	flashy.clear()
 	if where in [TITLE,DEPOT,EDIT]:
 		board.restore(layouts[slot])
@@ -170,12 +171,12 @@ func new_layout(preset_id:int):
 
 func choose_engine(i:int):
 	restore_engine=-1
-	train=clampi(i,0,TRAM)
+	train=clampi(i,0,NAMES.size()-1)
 	save_player()
 	change(EDIT)
 	snd.say("gas" if train==1 else engine_voice(train))
 	if train==1: message("EL TREN DE PAPÁ    ·    DIÉSEL    ·    GASOIL",2.5)
-	elif train==0: message(NAMES[0])
+	elif train in [0,ROSE]: message(engine_name())
 	elif train==2: message(engine_name()+"    ·    ELÉCTRICO")
 
 func start_journey(challenge:=false):
@@ -718,13 +719,14 @@ func move_train(dt:float):
 	roll_clock+=ds
 	if roll_clock>=.58:
 		roll_clock-=.58
-		if train==0: steam_beat(.83+speed*.065)
+		if train in [0,ROSE]: steam_beat(.83+speed*.065)
 		elif train==1: snd.fx("dieselmotor",-26,.83+speed*.065)
 		else: snd.fx("wood",-31,1.1)
-		if train==0 and not calm and not inside_tunnel:
+		if train in [0,ROSE] and not calm and not inside_tunnel:
 			var pt=board.sample(0)
 			var pos=EDGE+Vector2(pt.x,pt.y)*TILE
-			smoke.append([pos+cab_offset(pt.z,Vector2(28,-21)),0.0])
+			var funnel=Vector2(25,-28) if train==ROSE else Vector2(28,-21)
+			emit_steam(pos+cab_offset(pt.z,funnel))
 	if train in [2,TRAM] and not calm and not inside_tunnel:
 		arc_clock-=dt
 		if arc_clock<=0:
@@ -733,6 +735,12 @@ func move_train(dt:float):
 			if tip!=null:
 				var pos=EDGE+Vector2(tip.x,tip.y)*TILE
 				shower(pos+cab_offset(tip.z,Vector2(8 if train==TRAM else -18,-27 if train==TRAM else -22)),tip.z,true)
+
+func emit_steam(at:Vector2):
+	if train==ROSE:
+		hearts.append([at,0.0,age*3.0])
+	else:
+		smoke.append([at,0.0])
 
 func steam_beat(pitch:float):
 	crank=1-crank
@@ -771,11 +779,13 @@ func advance_hill(dt):
 				shower(axle+Vector2(66,-5).rotated(heading),heading,false)
 			if train==2: shower(axle+Vector2(-43,-110).rotated(heading),heading,true)
 			arc_clock=.08 if reach_speed else .45
-		if train==0:
+		if train in [0,ROSE]:
 			roll_clock+=dt*v
 			if roll_clock>103:
 				roll_clock=0
-				if not calm: smoke.append([axle+Vector2(65,-112).rotated(heading),0.0])
+				if not calm:
+					var funnel=Vector2(62,-143) if train==ROSE else Vector2(65,-112)
+					emit_steam(axle+funnel.rotated(heading))
 				steam_beat(.89+v/3200.0)
 
 func advance_crash(dt):
@@ -810,6 +820,9 @@ func _process(delta):
 			CRASH: advance_crash(dt)
 			HILL: advance_hill(dt)
 			FUTURE: advance_lights(dt)
+	for i in range(hearts.size()-1,-1,-1):
+		hearts[i][1]+=dt
+		if hearts[i][1]>=HEART_LIFETIME: hearts.remove_at(i)
 	for i in range(smoke.size()-1,-1,-1):
 		smoke[i][1]+=dt
 		if smoke[i][1]>=1: smoke.remove_at(i)

@@ -1,4 +1,4 @@
-MARTIN EXPRES  ·  0.4.0
+MARTIN EXPRES  ·  0.5.0
 Trenes de Barcelona y Cornellà
 
 INSTALACIÓN EN WINDOWS DE 64 BITS
@@ -14,6 +14,9 @@ Pulsa ELÉCTRICO y elige el AVE blanco con franjas moradas, el IRYO
 rojo y plateado o el RODALIES naranja. También puedes probar el
 Maglev y el Hyperloop experimental. Busca el TRANVÍA verde de
 Cornellà y prueba su campana. La maqueta es de fantasía.
+En la última fila de MI COCHERA encontrarás la locomotora rosa.
+Pulsa INICIAR para ver cómo salen corazones de vapor de la chimenea.
+Pulsa PITAR para escuchar su silbato de dos notas.
 
 MI MAQUETA
 El tablero tiene 18 columnas y 9 filas.
