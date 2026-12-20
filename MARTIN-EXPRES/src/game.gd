@@ -1,0 +1,865 @@
+extends "res://src/screens.gd"
+
+var save_name:="user://mis_maquetas.json"
+const RATES=[0.0,1.22,2.1,3.0,4.0,5.25]
+var depot_back:=TITLE
+var pending:=""
+var no_save:=false
+var last_press:=INVALID
+var handle_pointer:=false
+var launch_target:=0.0
+var station_pause:=0.0
+var game_ready:=false
+var restore_engine:=-1
+var speech_delay:=0.0
+var pending_speech:=""
+var pending_cell:=INVALID
+var fast_call:=0.0
+var speech_hold:=0.0
+var waiting_stops:=[]
+var pending_tunnel:=false
+var inside_tunnel:=false
+var crank:=0
+var arc_clock:=.0
+var reach_speed:=false
+
+func _ready():
+	Engine.max_fps=60
+	init_style()
+	add_child(snd)
+	for i in 3:
+		board.preset(i)
+		layouts.append(board.encode())
+	if not no_save: load_player()
+	board.restore(layouts[slot])
+	depot_choice=train
+	get_tree().auto_accept_quit=false
+	game_ready=true
+	if not no_save:
+		snd.start_intro()
+		snd.say("inicio")
+
+func load_player():
+	for file in [save_name,save_name+".bak"]:
+		if not FileAccess.file_exists(file): continue
+		var json=JSON.new()
+		if json.parse(FileAccess.get_file_as_string(file))!=OK: continue
+		var data=json.data
+		if not data is Dictionary or not data.get("layouts") is Array or data.layouts.size()!=3: continue
+		var probe=Rail.new()
+		var saved=[]
+		var raw_version=data.get("version",1)
+		var version=int(raw_version) if raw_version is float or raw_version is int else 0
+		for i in data.layouts.size():
+			var sheet=data.layouts[i]
+			if not sheet is Dictionary or not probe.restore(sheet): break
+			if i<2 and version in [1,2]:
+				var original=Rail.new()
+				original.preset(i,version)
+				if probe.origin==original.origin and probe.forward==original.forward and probe.tiles==original.tiles and probe.stops==original.stops:
+					probe.preset(i)
+			saved.append(probe.encode())
+		if saved.size()!=3: continue
+		layouts=saved
+		if data.get("slot") is float or data.get("slot") is int: slot=clampi(int(data.slot),0,2)
+		if data.get("train") is float or data.get("train") is int: train=clampi(int(data.train),0,TRAM)
+		# The original electric train was the orange regional service.
+		electric=2 if train==2 else 0
+		if data.get("electric") is float or data.get("electric") is int: electric=clampi(int(data.electric),0,2)
+		muted=data.get("mute",false)==true
+		snd.muted=muted
+		snd.speech=data.get("speech",true)==true
+		var fmt=data.get("intro","")
+		snd.intro_format=fmt if fmt in Sound.FORMATS else ""
+		calm=data.get("calm",false)==true
+		return
+
+func save_player():
+	if no_save: return
+	var f=FileAccess.open(save_name+".new",FileAccess.WRITE)
+	if not f:
+		message("No se ha podido guardar esta vez.")
+		return
+	f.store_string(JSON.stringify({"version":4,"layouts":layouts,"slot":slot,"train":restore_engine if restore_engine>=0 else train,"electric":electric,"mute":muted,"speech":snd.speech,"calm":calm,"intro":snd.intro_format}))
+	f.flush()
+	var ok=f.get_error()==OK
+	f.close()
+	if ok:
+		var folder=DirAccess.open("user://")
+		var name_local=save_name.get_file()
+		if folder.file_exists(name_local):
+			if folder.rename(name_local,name_local+".bak")!=OK: ok=false
+		if ok: ok=folder.rename(name_local+".new",name_local)==OK
+	if not ok: message("No se ha podido guardar esta vez.")
+
+func save_layout():
+	layouts[slot]=board.encode()
+	save_flash=.59
+	save_player()
+
+func remember():
+	history.append(board.encode())
+	if history.size()>80: history.pop_front()
+	future.clear()
+
+func travel_history(redo:bool):
+	var src=future if redo else history
+	var dest=history if redo else future
+	if src.is_empty(): return
+	dest.append(board.encode())
+	board.restore(src.pop_back())
+	cue=INVALID
+	save_layout()
+
+func message(text:String,seconds=2.2):
+	note=text
+	note_time=seconds
+
+func change(where:int):
+	if page==TITLE and where!=TITLE: snd.finish_intro()
+	if page==EDIT: save_layout()
+	if restore_engine>=0 and where!=RUN and where!=CRASH:
+		train=restore_engine
+		restore_engine=-1
+	speech_delay=0
+	fast_call=0
+	speech_hold=0
+	waiting_stops.clear()
+	pending_tunnel=false
+	inside_tunnel=false
+	flare=0
+	whistle_time=0
+	ribbons.clear()
+	arc_clock=.18
+	roll_clock=0
+	travel_time=0
+	reach_speed=false
+	pending_cell=INVALID
+	page=where
+	paused=false
+	hits.clear()
+	held=""
+	hot=""
+	popup=""
+	note_time=0
+	last_press=INVALID
+	keycell=INVALID
+	charging=false
+	pointer=Vector2(-1,-1)
+	handle_pointer=false
+	paint_mode=false
+	elapsed=0
+	smoke.clear()
+	flashy.clear()
+	if where in [TITLE,DEPOT,EDIT]:
+		board.restore(layouts[slot])
+		duel=false
+		tokens.clear()
+	if where==DEPOT: depot_choice=train
+	if where==TITLE: snd.silence()
+	if where==EDIT:
+		board.begin()
+		board.stopped=true
+	queue_redraw()
+
+func new_layout(preset_id:int):
+	remember()
+	board.preset(preset_id)
+	save_layout()
+	cue=INVALID
+
+func choose_engine(i:int):
+	restore_engine=-1
+	train=clampi(i,0,TRAM)
+	save_player()
+	change(EDIT)
+	snd.say("gas" if train==1 else engine_voice(train))
+	if train==1: message("EL TREN DE PAPÁ    ·    DIÉSEL    ·    GASOIL",2.5)
+	elif train==0: message(NAMES[0])
+	elif train==2: message(engine_name()+"    ·    ELÉCTRICO")
+
+func start_journey(challenge:=false):
+	if page==EDIT: save_layout()
+	duel=challenge
+	tokens.clear()
+	collected=0
+	if challenge:
+		tokens=board.challenge(level)
+		goal_count=tokens.size()
+		if train in [3,4]:
+			restore_engine=train
+			train=1
+	else: board.restore(layouts[slot])
+	if not board.begin():
+		message("Coloca una vía para empezar")
+		snd.say("taller")
+		return
+	change(RUN)
+	turnpos=board.next_points()
+	speed=2
+	car_count=0 if challenge or train in [3,4] else 2
+	stop_routes=board.stop_map()
+	inside_tunnel=board.tiles[board.cell].x==Rail.TUNNEL
+	pending_tunnel=inside_tunnel
+	station_pause=0.0
+	roll_clock=0
+	snd.say(engine_voice(train))
+	speech_hold=snd.clips[engine_voice(train)].get_length()
+	snd.fx("horn"+str(train),-19)
+	if challenge:
+		message("¡Engancha %d vagones!"%goal_count,2.3)
+		speech_delay=snd.clips[engine_voice(train)].get_length()+.1
+		pending_speech=["camino","camino2","camino3"][level]
+		speech_hold=speech_delay+snd.clips[pending_speech].get_length()
+
+func call_fast():
+	if fast_call>0: return
+	if not calm: flare=.88
+	fast_call=snd.clips["tope"].get_length()+.12
+	speech_hold=fast_call
+	message("TREN A MÁXIMA VELOCIDAD",fast_call+.4)
+	snd.say("tope")
+
+func accelerate():
+	if speed>=5: return
+	if train in [3,4]:
+		speed=5
+		call_fast()
+	else: speed+=1
+
+func switch_track(p:Vector2i=INVALID):
+	var target=turnpos if p==INVALID else p
+	if target==INVALID:
+		message("Pon un desvío en el taller",1.3)
+		return
+	if board.tiles.has(target) and board.tiles[target].x==Rail.POINTS:
+		if page==EDIT: remember()
+		board.toggle(target)
+		if page==EDIT: save_layout()
+		snd.fx("wood",-4,.9)
+		for i in 4: add_spark(cell_pos(target),GOLD)
+		if duel: note_time=0
+
+func enter_crash():
+	crash_direction=board.out
+	change(CRASH)
+	crash_clock=0
+	crash_tick=0
+	snd.fx("puff",-6)
+	snd.fx("bounce",-9,.82)
+	if train==1 and not snd.voice.playing: snd.say("diesel")
+
+func repair():
+	var target=board.missing
+	var last=board.cell
+	change(EDIT)
+	if not board.valid(target): target=last
+	cue=target
+	var want=Rail.STRAIGHT
+	if board.valid(target):
+		var candidate=board.suggest(target,Rail.CURVE)
+		for d in Rail.ports(candidate):
+			if d!=((crash_direction+2)%4) and board.joins(target,d) and (crash_direction+2)%4 in Rail.ports(candidate):
+				want=Rail.CURVE
+	tool=want
+	orient=crash_direction%2 if want==Rail.STRAIGHT else 0
+	snd.say("repair")
+
+func add_spark(at:Vector2,c:Color):
+	if not calm:
+		flashy.append([at,Vector2(randf_range(-319,318),randf_range(-625,-315)),0.0,randf_range(0,6),c])
+
+func win():
+	popup="win"
+	snd.say("bravo" if page==RUN else "tibidabo")
+	snd.fx("reward",-11)
+	for j in 71:
+		add_spark(Vector2(randf_range(210,1390),390),[GOLD,GREEN,RED,CREAM,BLUE][j%5])
+
+func reset_hill():
+	change(HILL)
+	power=0
+	launched=false
+	hill_x=160
+	result=""
+	flight=0
+	goal=[1230.0,1120.0,1325.0][stage%3]
+
+func arm():
+	if page==FUTURE and popup=="":
+		if not charging and train in [3,4]: call_fast()
+		charging=true
+		return
+	if page!=HILL or popup!="" or charging: return
+	if result!="":
+		reset_hill()
+		return
+	if not launched:
+		charging=true
+		flight=0
+		snd.fx("click")
+
+func release_charge():
+	if page==FUTURE:
+		charging=false
+		return
+	if not charging: return
+	charging=false
+	launched=true
+	launch_target=160+(goal-160)*(.065+1.40*power)
+	reach_speed=power>=.86
+	if reach_speed:
+		speech_delay=0
+		message("¡A MÁXIMA VELOCIDAD!",2.1)
+		snd.say("cumbre")
+		if not calm and train in [3,4]: flare=.88
+	snd.fx("horn"+str(train),-9)
+
+func popup_show(id:String):
+	popup_prev=popup
+	popup=id
+	charging=false
+	held=""
+	hits.clear()
+
+func popup_close():
+	pending_cell=INVALID
+	if popup=="win": change(EDIT)
+	else:
+		popup=popup_prev if popup in ["confirm","music"] or (popup=="quit" and popup_prev=="settings") else ""
+		hits.clear()
+		held=""
+
+func open_picker(which:String,drop:=INVALID):
+	choice={"paradas":stop_kind,"vias":point_hand,"electricos":electric}[which]
+	pending_cell=drop
+	popup_show(which)
+	snd.say(which)
+
+func select_tool(kind:int,drop:=INVALID):
+	if kind in [Rail.POINTS,Rail.STATION]:
+		open_picker("vias" if kind==Rail.POINTS else "paradas",drop)
+	else:
+		tool=kind
+		orient=0
+		last_press=INVALID
+		if drop!=INVALID: paint(drop)
+		elif tool==Rail.START: message("Toca la vía para colocar tu tren")
+
+func pick_option(i:int):
+	if not PICK_VOICE.has(popup) or i<0 or i>=PICK_VOICE[popup].size(): return
+	var mode=popup
+	var drop=pending_cell
+	popup_close()
+	last_press=INVALID
+	if mode=="electricos":
+		electric=i
+		choose_engine(2)
+		return
+	if mode=="paradas":
+		tool=Rail.STATION
+		stop_kind=i
+		orient=0
+	else:
+		tool=Rail.POINTS
+		point_hand=i
+		orient=1+i*4
+	if drop!=INVALID:
+		painted.clear()
+		paint(drop)
+	else:
+		message(STOPS[i] if mode=="paradas" else "DESVÍO A LA IZQUIERDA" if i==0 else "DESVÍO A LA DERECHA",1.4)
+	if mode=="vias" or drop==INVALID: snd.say(PICK_VOICE[mode][i])
+
+func choose_music():
+	var dialog=FileDialog.new()
+	dialog.access=FileDialog.ACCESS_FILESYSTEM
+	dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE
+	dialog.filters=PackedStringArray(["*.mp3,*.ogg,*.wav ; Música de inicio"])
+	dialog.title="Elige música para la portada"
+	dialog.use_native_dialog=true
+	add_child(dialog)
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.file_selected.connect(func(path):
+		dialog.queue_free()
+		if snd.import_song(path):
+			music_status="Se escuchará la próxima vez que abras el juego."
+			save_player()
+		else: music_status="No se pudo leer el audio. Prueba otro archivo."
+	)
+	dialog.popup_centered_ratio(.8)
+
+func do_action(id:String):
+	if id=="": return
+	snd.fx("click",-16)
+	if id=="train2":
+		open_picker("electricos")
+	elif id.begins_with("train"):
+		choose_engine(int(id.right(1)))
+	elif id.begins_with("pick"):
+		pick_option(int(id.right(1)))
+	elif id.begins_with("tool"):
+		select_tool(int(id.right(1)))
+	elif id.begins_with("slot"):
+		slot=int(id.right(1))
+		history.clear()
+		future.clear()
+		cue=INVALID
+		board.restore(layouts[slot])
+		save_player()
+		popup=""
+		tool=0
+	else:
+		match id:
+			"play","depot":
+				depot_back=TITLE if page==TITLE else EDIT
+				change(DEPOT)
+				snd.say("garage")
+			"back": change(depot_back)
+			"home": change(TITLE)
+			"settings","challenges","saves","help","quit": popup_show(id)
+			"music":
+				music_status=""
+				popup_show("music")
+			"choose_music": choose_music()
+			"default_music":
+				snd.intro_format=""
+				music_status="Melodía original para el próximo inicio."
+				save_player()
+			"cancel": popup_close()
+			"edit","free":
+				cue=INVALID
+				change(EDIT)
+				snd.say("taller")
+			"empty","restore":
+				pending=id
+				popup_show("confirm")
+			"accept":
+				if popup=="quit":
+					save_player()
+					get_tree().quit()
+				else:
+					new_layout(2 if pending=="empty" else slot)
+					popup=""
+					tool=0
+			"sound":
+				muted=not muted
+				snd.muted=muted
+				snd.silence()
+				if not muted: snd.fx("click")
+				save_player()
+			"voices":
+				snd.speech=not snd.speech
+				snd.voice.stop()
+				if snd.speech: snd.say(engine_voice(train))
+				save_player()
+			"calm":
+				calm=not calm
+				save_player()
+			"screen":
+				if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN:
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+				else: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			"undo": travel_history(false)
+			"redo": travel_history(true)
+			"rotate":
+				if tool<Rail.ERASE and tool!=Rail.STATION:
+					orient=Rail.rotated(tool,orient)
+					if keycell!=INVALID and board.tiles.has(keycell): rotate_at(keycell)
+					elif board.tiles.has(last_press) and board.tiles[last_press].x==tool: rotate_at(last_press)
+			"start": start_journey()
+			"collect":
+				level=0
+				start_journey(true)
+			"hill":
+				stage=0
+				reset_hill()
+				if train==1:
+					snd.say("diesel")
+					pending_speech="presiona"
+					speech_delay=1.65
+				else: snd.say("presiona")
+			"future":
+				begin_future()
+			"points": switch_track()
+			"miranda","basilica":
+				message("LA TORRE DE LA MIRANDA DE CORNELLÀ" if id=="miranda" else "LA SAGRADA FAMÍLIA",2.5)
+				if fast_call<=0: snd.say(id)
+			"pause": paused=not paused
+			"horn":
+				whistle_time=.88
+				snd.fx("horn"+str(4 if page==FUTURE else train),-5)
+			"minus": speed=maxi(1,speed-1)
+			"plus": accelerate()
+			"reset_run":
+				if page==HILL: reset_hill()
+				else: start_journey(duel)
+			"fix","skip": repair()
+			"replay": enter_crash()
+			"next":
+				if page==FUTURE: begin_future()
+				elif page==HILL:
+					stage=(stage+1)%3
+					reset_hill()
+				else:
+					level=(level+1)%3
+					start_journey(true)
+	queue_redraw()
+
+func rotate_at(p:Vector2i):
+	if board.tiles.has(p):
+		remember()
+		board.rotate_piece(p)
+		if board.tiles[p].x==tool and (tool!=Rail.POINTS or (board.tiles[p].y>=4)==(point_hand==1)):
+			orient=board.tiles[p].y
+		save_layout()
+		snd.fx("wood")
+
+func paint(p:Vector2i,drag:=false):
+	if not board.valid(p) or painted.has(p): return
+	if tool in [Rail.ERASE,Rail.STATION]:
+		p=station_at_position(p)
+		if painted.has(p): return
+	if tool==Rail.START and not board.tiles.has(p):
+		message("Coloca la bandera sobre una vía",1.3)
+		return
+	if painted.is_empty(): remember()
+	painted[p]=true
+	if drag and board.tiles.has(p) and board.tiles[p].x==tool and tool!=Rail.START: return
+	board.stamp(p,tool,orient,stop_kind)
+	if p==cue and tool not in [Rail.STATION,Rail.ERASE]: cue=INVALID
+	last_press=p
+	snd.fx("wood",-7,randf_range(.9,1.18))
+	if tool==Rail.STATION: snd.say(PICK_VOICE.paradas[stop_kind])
+	save_layout()
+
+func press_at(pos:Vector2):
+	keycell=INVALID
+	pointer=pos
+	held=button_at(pos)
+	handle_pointer=true
+	painted.clear()
+	if held=="power": arm()
+	if held.begins_with("tool") and int(held.right(1)) not in [Rail.POINTS,Rail.STATION]:
+		tool=int(held.right(1))
+		orient=0
+	if held!="" or popup!="": return
+	var p=grid_at(pos)
+	if page==EDIT and board.valid(p):
+		if tool<Rail.ERASE and tool!=Rail.STATION and board.tiles.has(p) and board.tiles[p].x==Rail.POINTS and pos.distance_to(lever_tip(p))<=18:
+			switch_track(p)
+			return
+		paint_mode=true
+		paint(p)
+	elif page==RUN and board.valid(p):
+		if board.tiles.has(p) and board.tiles[p].x==Rail.POINTS: switch_track(p)
+		elif board.cell==p: do_action("horn")
+
+func move_to(pos:Vector2):
+	pointer=pos
+	hot=button_at(pos)
+	if not handle_pointer or page!=EDIT or popup!="": return
+	var p=grid_at(pos)
+	if not board.valid(p): return
+	if held.begins_with("tool"):
+		# A piece taken from the shelf stays in preview until release.
+		return
+	if paint_mode and tool not in [Rail.START,Rail.POINTS,Rail.STATION]: paint(p,true)
+
+func release_at(pos:Vector2):
+	var id=held
+	held=""
+	var active=handle_pointer
+	handle_pointer=false
+	paint_mode=false
+	if not active: return
+	if id=="power":
+		release_charge()
+	elif id.begins_with("tool") and page==EDIT and board.valid(grid_at(pos)):
+		select_tool(int(id.right(1)),grid_at(pos))
+	elif id!="" and id==button_at(pos): do_action(id)
+
+func back_action():
+	if popup!="": popup_close()
+	elif page==TITLE: popup_show("quit")
+	elif page==DEPOT: change(depot_back)
+	elif page==EDIT: change(TITLE)
+	elif page==CRASH: repair()
+	elif page==RUN and not paused: do_action("pause")
+	else: change(EDIT)
+
+func key_action(code:int,ctrl:bool=false):
+	if code==KEY_ESCAPE:
+		back_action()
+		return
+	if code==KEY_F11: do_action("screen")
+	var fire=code in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]
+	if popup!="":
+		if PICK_VOICE.has(popup):
+			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT,KEY_TAB]:
+				var step=3 if popup=="paradas" and code in [KEY_UP,KEY_DOWN] else 1
+				choice=posmod(choice+(-step if code in [KEY_UP,KEY_LEFT] else step),PICK_VOICE[popup].size())
+				snd.say(PICK_VOICE[popup][choice])
+			if fire: do_action("pick"+str(choice))
+		elif fire:
+			if popup=="win": do_action("next")
+			elif popup=="help": popup_close()
+		return
+	if code==KEY_M: do_action("sound")
+	match page:
+		TITLE:
+			if fire: do_action("play")
+		DEPOT:
+			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]:
+				depot_choice=posmod(depot_choice+(-1 if code in [KEY_UP,KEY_LEFT] else 1),NAMES.size())
+				snd.say(Sound.NAMES[depot_choice])
+			if fire: do_action("train"+str(depot_choice))
+		EDIT:
+			if code==KEY_SPACE: start_journey()
+			if code==KEY_Z and ctrl: travel_history(false)
+			if code==KEY_Y and ctrl: travel_history(true)
+			if code==KEY_TAB: do_action("tool"+str((tool+1)%8))
+			if code>=KEY_1 and code<=KEY_8: do_action("tool"+str(code-KEY_1))
+			if code==KEY_R: do_action("rotate")
+			if code==KEY_H and keycell!=INVALID: switch_track(keycell)
+			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]:
+				if keycell==INVALID: keycell=board.origin if board.origin!=INVALID else Vector2i(8,4)
+				var d=[KEY_RIGHT,KEY_DOWN,KEY_LEFT,KEY_UP].find(code)
+				if board.valid(keycell+Rail.STEP[d]): keycell+=Rail.STEP[d]
+			if keycell!=INVALID and code in [KEY_ENTER,KEY_KP_ENTER,KEY_DELETE]:
+				var old=tool
+				if code==KEY_DELETE: tool=Rail.ERASE
+				painted.clear()
+				paint(keycell)
+				tool=old
+		RUN:
+			if fire: do_action("pause")
+			if code in [KEY_UP,KEY_PLUS,KEY_KP_ADD]: do_action("plus")
+			if code in [KEY_DOWN,KEY_MINUS,KEY_KP_SUBTRACT]: do_action("minus")
+			if code==KEY_H: do_action("horn")
+			if code in [KEY_RIGHT,KEY_LEFT]: do_action("points")
+		CRASH:
+			if fire: repair()
+			if code==KEY_R: enter_crash()
+		HILL,FUTURE:
+			if fire: arm()
+
+func _input(e):
+	if e is InputEventMouseMotion:
+		move_to(e.position)
+	elif e is InputEventMouseButton:
+		if e.button_index==MOUSE_BUTTON_LEFT:
+			if e.pressed: press_at(e.position)
+			else: release_at(e.position)
+		elif e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and page==EDIT and popup=="":
+			rotate_at(grid_at(e.position))
+	elif e is InputEventKey and not e.echo:
+		if e.pressed: key_action(e.keycode,e.ctrl_pressed)
+		elif e.keycode in [KEY_ENTER,KEY_SPACE,KEY_KP_ENTER] and page in [HILL,FUTURE]: release_charge()
+	queue_redraw()
+
+func _notification(what):
+	if not game_ready: return
+	if what==NOTIFICATION_WM_CLOSE_REQUEST:
+		if popup=="quit": get_tree().quit()
+		else: popup_show("quit")
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		held=""
+		handle_pointer=false
+		paint_mode=false
+		charging=false
+		if page==RUN: paused=true
+		save_player()
+
+func move_train(dt:float):
+	if station_pause>0:
+		station_pause-=dt
+		return
+	var ds=dt*RATES[speed]
+	if pending_tunnel and (speech_hold<=0 or muted or not snd.speech):
+		snd.say("tunel")
+		pending_tunnel=false
+		message("TÚNEL OSCURO",1.3)
+		speech_hold=snd.clips.tunel.get_length()
+	var middle=Rail.length_of(board.entry,board.out)*.5
+	if not waiting_stops.is_empty() and board.distance+ds>=middle:
+		board.distance=middle
+		if speech_hold>0 and snd.speech and not muted: return
+		var waiting_stop=waiting_stops.pop_front()
+		var line=Sound.ARRIVAL[waiting_stop]
+		station_pause=clampf(snd.clips[line].get_length()-.3,1.35,2.4)
+		message(STOPS[waiting_stop],station_pause)
+		snd.say(line)
+		speech_hold=snd.clips[line].get_length()
+		return
+	board.advance(ds)
+	if board.stopped:
+		enter_crash()
+		return
+	for p in board.visits:
+		if p in tokens:
+			tokens.erase(p)
+			car_count+=1
+			collected+=1
+			snd.fx("klink",-6)
+			for i in 12: add_spark(cell_pos(p),GOLD)
+			if tokens.is_empty():
+				win()
+				break
+		var tunnel=board.tiles[p].x==Rail.TUNNEL
+		if tunnel and not inside_tunnel: pending_tunnel=true
+		inside_tunnel=tunnel
+		if stop_routes.has(p): waiting_stops.append_array(stop_routes[p])
+		if p==board.origin and not duel:
+			snd.fx("reward",-17)
+		turnpos=board.next_points()
+	board.visits.clear()
+	travel_time+=dt
+	roll_clock+=ds
+	if roll_clock>=.58:
+		roll_clock-=.58
+		if train==0: steam_beat(.83+speed*.065)
+		elif train==1: snd.fx("dieselmotor",-26,.83+speed*.065)
+		else: snd.fx("wood",-31,1.1)
+		if train==0 and not calm and not inside_tunnel:
+			var pt=board.sample(0)
+			var pos=EDGE+Vector2(pt.x,pt.y)*TILE
+			smoke.append([pos+cab_offset(pt.z,Vector2(28,-21)),0.0])
+	if train in [2,TRAM] and not calm and not inside_tunnel:
+		arc_clock-=dt
+		if arc_clock<=0:
+			arc_clock=randf_range(.8,1.65)
+			var tip=board.sample(.94 if train==TRAM and car_count>0 else .0)
+			if tip!=null:
+				var pos=EDGE+Vector2(tip.x,tip.y)*TILE
+				shower(pos+cab_offset(tip.z,Vector2(8 if train==TRAM else -18,-27 if train==TRAM else -22)),tip.z,true)
+
+func steam_beat(pitch:float):
+	crank=1-crank
+	snd.fx("biela"+str(crank),-13,pitch)
+	snd.fx("chuff",-19,pitch)
+
+func shower(at:Vector2,heading:float,blue:bool):
+	if calm: return
+	for i in (8 if blue else 6):
+		var velocity=Vector2(randf_range(-120,95),randf_range(-111,44)) if blue else Vector2(randf_range(-260,-90),randf_range(-226,-67))
+		ribbons.append([at,velocity.rotated(heading),0.0,blue,randf_range(.15,.32)])
+
+func advance_hill(dt):
+	if charging:
+		flight+=dt
+		power=1.0-absf(fmod(flight*.75,2)-1.0)
+	if not launched or result!="" or popup!="": return
+	# Energy is lost to rolling resistance and gained back on the descent.
+	var free=2.0*300.0*(launch_target-hill_x)-2.0*330.0*(678.0-slope(hill_x))
+	var v=sqrt(maxf(0,free))
+	hill_x+=maxf(v,12)*dt
+	if v<10 or hill_x>1480:
+		if absf(hill_x-goal)<=(119 if stage==0 else 97):
+			result="¡EN LA ESTACIÓN!"
+			win()
+		else:
+			result="¡UN POCO MÁS!" if hill_x<goal else "¡UN POCO MENOS!"
+			snd.fx("bounce",-13)
+	if result=="" and v>30:
+		var heading=atan2(slope(hill_x+30)-slope(hill_x-30),60)
+		var axle=Vector2(hill_x,slope(hill_x))
+		arc_clock-=dt
+		if not calm and arc_clock<=0 and (v>725 or reach_speed or train==2):
+			if v>725 or reach_speed:
+				shower(axle+Vector2(-55,-5).rotated(heading),heading,false)
+				shower(axle+Vector2(66,-5).rotated(heading),heading,false)
+			if train==2: shower(axle+Vector2(-43,-110).rotated(heading),heading,true)
+			arc_clock=.08 if reach_speed else .45
+		if train==0:
+			roll_clock+=dt*v
+			if roll_clock>103:
+				roll_clock=0
+				if not calm: smoke.append([axle+Vector2(65,-112).rotated(heading),0.0])
+				steam_beat(.89+v/3200.0)
+
+func advance_crash(dt):
+	if elapsed>=crash_length: return
+	crash_clock=elapsed if elapsed<.39 else .39+minf(2.7,elapsed-.39)*.25+maxf(0,elapsed-3.09)
+	var cue_times=[.39,1.08,1.79,2.38,3.35,3.6,3.78,4.12,4.55]
+	if crash_tick<cue_times.size() and elapsed>=cue_times[crash_tick]:
+		if crash_tick==8: snd.say("repair")
+		else: snd.fx("bounce" if crash_tick in [2,6] else "klink",-12,.75+crash_tick*.115)
+		crash_tick+=1
+
+func _process(delta):
+	if not game_ready: return
+	var dt=minf(delta,.075)
+	age+=dt
+	flare=maxf(0,flare-dt)
+	whistle_time=maxf(0,whistle_time-dt)
+	for i in range(ribbons.size()-1,-1,-1):
+		ribbons[i][2]+=dt
+		if ribbons[i][2]>=ribbons[i][4]: ribbons.remove_at(i)
+	fast_call=maxf(0,fast_call-dt)
+	speech_hold=maxf(0,speech_hold-dt)
+	save_flash=maxf(0,save_flash-dt)
+	note_time=maxf(0,note_time-dt)
+	if not paused and popup=="":
+		elapsed+=dt
+		if speech_delay>0:
+			speech_delay-=dt
+			if speech_delay<=0: snd.say(pending_speech)
+		match page:
+			RUN: move_train(dt)
+			CRASH: advance_crash(dt)
+			HILL: advance_hill(dt)
+			FUTURE: advance_lights(dt)
+	for i in range(smoke.size()-1,-1,-1):
+		smoke[i][1]+=dt
+		if smoke[i][1]>=1: smoke.remove_at(i)
+	for i in range(flashy.size()-1,-1,-1):
+		flashy[i][2]+=dt
+		if flashy[i][2]>=1.72: flashy.remove_at(i)
+	queue_redraw()
+
+func _draw():
+	hits.clear()
+	match page:
+		TITLE: welcome()
+		DEPOT: depot()
+		EDIT,RUN:
+			draw_route()
+			particle_effects()
+			table_header()
+		CRASH: crash_view()
+		HILL: hill_view()
+		FUTURE: lights_view()
+	if popup!="": over_menu()
+	draw_fx()
+
+func begin_future():
+	change(FUTURE)
+	lead_x=807
+	pod_x=355
+	pairs=0
+	aligned=0
+	paired=false
+	snd.say("luz")
+
+func advance_lights(dt):
+	if paired:
+		aligned-=dt
+		if aligned<=0:
+			if pairs==3: win()
+			else:
+				lead_x=1115 if pairs==1 else 527
+				paired=false
+				aligned=0
+		return
+	pod_x=clampf(pod_x+dt*(228 if charging else -178),328,1270)
+	if absf(lead_x-pod_x)<=81.0:
+		aligned+=dt
+		if aligned>=.38:
+			paired=true
+			pairs+=1
+			pod_x=lead_x
+			aligned=.86
+			snd.fx("klink",-6,1+pairs*.12)
+			for j in 17: add_spark(Vector2(lead_x,520),[GOLD,CREAM,GREEN][j%3])
+	else: aligned=0

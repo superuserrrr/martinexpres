@@ -1,0 +1,37 @@
+# MARTIN EXPRES
+
+Juego 2D local para Windows x64. La carpeta `MARTIN-EXPRES` contiene el proyecto de Godot 4.7.2 estable y sus recursos. La guía para familias está en `package/LEEME.txt`.
+
+## Estructura
+
+- `src/railway.gd` define las conexiones de la cuadrícula, las agujas, los puentes, el muestreo de cada vagón en el recorrido y la serialización.
+- `src/ui.gd`, `src/table.gd` y `src/screens.gd` dibujan las pantallas con las piezas de los atlas de `art`.
+- `src/game.gd` coordina entrada de ratón, táctil y teclado, estados, sonidos, guardado y retos.
+- `src/sounds.gd` carga sonidos y voz de `audio`. El diésel usa `gas.wav` al elegirlo y `diesel.wav` al arrancar. Sus vagones proceden de `puerto.png`.
+- Los tres tableros se guardan en `user://mis_maquetas.json`. El respaldo se llama `mis_maquetas.json.bak`. Las pruebas de persistencia emplean un archivo distinto.
+
+## Reproducir la compilación
+
+Abre `project.godot` con Godot 4.7.2 y sus plantillas oficiales de exportación. La opción de exportación es **Windows Desktop**. El ejecutable y el archivo PCK deben permanecer juntos.
+
+En Linux, desde la raíz que contiene el proyecto y `package`, instala Godot con sus plantillas de Windows, Python 3 y NSIS 3.11. Ejecuta `bash package/prepare.sh`. El instalador utiliza el icono del panot extraído de los recursos que genera Godot. El proyecto solo requiere el motor estándar, sin extensiones. La aplicación no solicita credenciales ni consulta servicios externos.
+
+## Pruebas independientes
+
+Dentro de la carpeta del proyecto, ejecuta `godot --headless --import` y después `godot --headless --script res://tests/rails.gd`, `godot --headless --script res://tests/saving.gd` y `godot --headless --script res://tests/check.gd`. Para capturar imágenes del banco de pruebas, define `MARTIN_CAPTURE` con la ruta absoluta de una carpeta existente y ejecuta la última orden con pantalla virtual en lugar de `--headless`.
+
+## Novedades de la versión 0.4
+
+Las paradas tienen su propia capa y conservan la forma de las vías. Las maquetas anteriores se convierten al abrirlas. Hay seis paradas, un tranvía articulado y tres circuitos de recogida de vagones. Pulsa **Pitar** o **H** durante el viaje. En ajustes puedes elegir una melodía local de portada y desactivar los efectos intensos con el movimiento suave.
+
+La música elegida solo se copia en la carpeta local del usuario. La prueba `godot --headless --script res://tests/intro.gd` comprueba la importación, la salida de la portada y que la música no se repita.
+
+## Tablero
+
+El tablero tiene 18 columnas y 9 filas. Los circuitos de ejemplo, el reto de los vagones y las miniaturas usan el nuevo tamaño. Las maquetas personalizadas de las versiones 0.1 y 0.2 conservan todas sus piezas y la posición de salida. Solo los modelos de ejemplo intactos se amplían automáticamente.
+
+Cada desvío conserva su lado al girar y guarda la posición inicial de la palanca. Se puede ajustar antes de arrancar o durante la marcha. Las estaciones de Sants, Cornellà y Escola Sagrada Família ocupan una pieza recta. Los nombres de las estaciones y de los monumentos se pueden escuchar sin conexión. La cochera permite escoger AVE, iryo o Rodalies como tren eléctrico. En el Maglev y el Hyperloop, el acelerador selecciona la velocidad máxima en un toque.
+
+Las maquetas de la versión 0.1 se conservan al instalar la actualización. Las estaciones originales siguen siendo Sants y el eléctrico original corresponde a Rodalies. El archivo de guardado de la versión 0.2 incluye el modelo eléctrico y el identificador de cada parada.
+
+Cada maqueta admite un convoy activo. Los puentes representan pasos a distinta altura y el tramo de túnel es recto. El descarrilamiento cómico se produce al encontrar una vía ausente o incompatible. Los escenarios combinan monumentos de Barcelona a escala de juguete. El Hyperloop figura como propuesta de futuro.

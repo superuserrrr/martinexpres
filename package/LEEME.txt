@@ -1,0 +1,100 @@
+MARTIN EXPRES  ·  0.4.0
+Trenes de Barcelona y Cornellà
+
+INSTALACIÓN EN WINDOWS DE 64 BITS
+Abre MARTIN-EXPRES-Instalador.exe y sigue los pasos. Usa el acceso
+MARTIN EXPRES del escritorio o del menú Inicio para jugar sin Internet.
+Si ya tenías una versión instalada, ciérrala antes de actualizarla.
+
+PULSA JUGAR
+Elige el diésel amarillo con el corazón. Es EL TREN DE PAPÁ.
+Funciona con gasoil y lleva contenedores del puerto. La locomotora
+verde de vapor, con la estrella, es EL TREN FAVORITO DE MARTÍN.
+Pulsa ELÉCTRICO y elige el AVE blanco con franjas moradas, el IRYO
+rojo y plateado o el RODALIES naranja. También puedes probar el
+Maglev y el Hyperloop experimental. Busca el TRANVÍA verde de
+Cornellà y prueba su campana. La maqueta es de fantasía.
+
+MI MAQUETA
+El tablero tiene 18 columnas y 9 filas.
+Elige una pieza y toca una casilla o arrástrala desde la bandeja.
+Otra pulsación con la misma pieza la gira. También funciona el botón
+derecho del ratón. El puente permite cruzar dos vías a distinta
+altura. La goma quita una pieza.
+Usa la bandera para colocar el tren. Otro toque cambia la dirección.
+En MI MAQUETA puedes elegir SANTS, EL OCHO o una mesa LIBRE.
+Cada mesa se guarda automáticamente. Las flechas curvas deshacen y
+rehacen los cambios recientes de esa mesa.
+
+DESVÍOS
+Toca DESVÍOS, elige IZQUIERDA o DERECHA y toca una casilla.
+Para orientar la pieza usa GIRAR. Conecta la entrada y las dos
+salidas. La palanca roja indica qué camino tomará el tren cuando
+venga por la vía que se divide. Tócala antes de iniciar o en marcha.
+Si el tren viene desde uno de los dos ramales, se reincorpora a la vía
+principal. En la maqueta SANTS, prueba a cambiar la primera palanca.
+Por dentro rodearás el taxi. Por fuera llegarás a la escuela.
+
+PARADAS
+Elige SANTS, CORNELLÀ, ESCOLA SAGRADA FAMÍLIA, CASA AVIS, CASA YAYOS
+o CASA PRIMA. Toca una vía o una casilla a su lado. Si colocas antes
+la parada, añade la vía junto a ella cuando quieras. La goma quita
+primero la parada y deja las vías intactas. En marcha, el tren anuncia
+el nombre de cada parada y avisa al entrar en un túnel. Toca
+la Torre de la Miranda de Cornellà o la Sagrada Família para oír su nombre.
+
+INICIAR
+El tren arranca solo. Pulsa una palanca o el botón DESVÍO para elegir
+otro recorrido. Pulsa PITAR o la tecla H. Usa + y - para ir más rápido
+o más despacio. Para regresar a la construcción, elige TALLER.
+Con el Maglev o el Hyperloop, pulsa + o la flecha arriba y escucharás
+«¡Tren a máxima velocidad!».
+Si falta una pieza, REPARAR indica dónde revisar la vía. REPETIR
+vuelve a mostrar la escena. La maqueta se conserva.
+
+RETOS
+A POR LOS VAGONES. Busca los vagones con un círculo amarillo.
+El tren crece al recoger cada uno. Pulsa SIGUIENTE para pasar al
+siguiente circuito. Hay tres niveles con dos, cuatro y seis desvíos.
+Puedes dar todas las vueltas que quieras sin alterar tu maqueta.
+SUBE AL TIBIDABO. Mantén pulsado y suelta en la zona verde para que
+la locomotora llegue a la estación entre las dos banderas.
+BARCELONA DEL FUTURO. Mantén pulsado para que la cápsula se acerque
+al Maglev. Al soltar, retrocede. Haz coincidir las dos luces tres veces.
+En los dos últimos juegos puedes usar la barra espaciadora.
+
+MÚSICA DE INICIO Y MOVIMIENTO SUAVE
+Abre el engranaje de la portada y pulsa MÚSICA DE INICIO. Puedes
+elegir un archivo local MP3, WAV u OGG Vorbis. El juego conserva
+una copia en el equipo. La próxima vez que abras el juego, sonará
+una sola vez hasta pulsar JUGAR. Para restablecer la música, pulsa
+USAR MELODÍA ORIGINAL. MOVIMIENTO SUAVE desactiva los destellos,
+las chispas y las llamas.
+
+TECLADO Y PANTALLA TÁCTIL
+Espacio para entrar, elegir, arrancar o pausar. Flechas para elegir
+un tren, una parada o un desvío. Confirma la elección con Intro.
+En el taller usa Tab para elegir pieza o pulsa 3 para los desvíos y
+6 para las paradas. Usa flechas para moverte, Intro para colocar,
+R para girar, H sobre un desvío para mover la palanca y Supr para quitar.
+En marcha, arriba y abajo cambian la velocidad. Izquierda o derecha
+cambian el desvío siguiente. H hace sonar el claxon.
+Esc vuelve o pausa. F11 cambia la pantalla. M activa o desactiva el sonido.
+Los botones grandes también funcionan con el dedo o el lápiz digital.
+
+ARCHIVOS
+En la versión portátil extrae primero el ZIP completo. Mantén juntos
+MARTIN EXPRES.exe y MARTIN EXPRES.pck. Abre el .exe.
+El instalador crea accesos en el escritorio y el menú Inicio del usuario.
+Las maquetas se guardan en %APPDATA%\Godot\app_userdata\MARTIN EXPRES
+y se conservan al desinstalar. No se necesita conexión.
+Tus antiguos circuitos siguen disponibles. Puedes añadir las estaciones
+desde PARADAS. RECUPERAR MODELO sustituye el circuito de esa mesa por
+el de ejemplo con las nuevas paradas.
+
+CRÉDITOS
+Godot Engine y Fredoka. Consulta la carpeta licenses.
+Locuciones sintéticas en español producidas localmente con Piper,
+modelo es_ES-sharvard-medium, corpus Sharvard (V. Aubanel et al.,
+https://datashare.ed.ac.uk/handle/10283/574, CC BY 3.0).
+Los textos y las locuciones se crearon para este juego.
