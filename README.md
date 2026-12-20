@@ -2,11 +2,13 @@
 
 Juego de trenes en 2D hecho con Godot. Construye una maqueta, coloca paradas y cambia los desvíos mientras el tren recorre una Barcelona de juguete.
 
-**[Descargar el instalador para Windows de 64 bits (.exe)](https://github.com/superuserrrr/martinexpres/releases/latest/download/MARTIN-EXPRES-Instalador.exe)**
+**[Descargar el instalador para Windows de 64 bits (.exe)](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Instalador.exe)**
 
 Cierra el juego si lo tienes abierto, ejecuta el instalador y abre **MARTIN EXPRES** desde el escritorio. La actualización conserva las maquetas. El instalador no tiene firma digital y Windows puede mostrar un aviso de editor desconocido.
 
-También puedes [descargar la versión portátil](https://github.com/superuserrrr/martinexpres/releases/latest/download/MARTIN-EXPRES-Portable.zip). Extrae el ZIP completo y abre `MARTIN EXPRES.exe` en la carpeta extraída.
+También puedes [descargar la versión portátil](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Portable.zip). Extrae el ZIP completo y abre `MARTIN EXPRES.exe` en la carpeta extraída.
+
+[Ver las novedades de la última versión](https://github.com/superuserrrr/martinexpres/releases/latest) · [Sumas de verificación SHA-256](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/SHA256SUMS.txt)
 
 ![Locomotora rosa soltando corazones de vapor en el Tibidabo](docs/tibidabo.png)
 
