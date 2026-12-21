@@ -1,4 +1,4 @@
-# MARTIN EXPRES 0.5.1 para Windows
+# MARTIN EXPRES 0.5.2 para Windows
 
 [Descargar el instalador (.exe)](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Instalador.exe) · [Descargar el ZIP portátil](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Portable.zip)
 
@@ -6,4 +6,4 @@ Cierra el juego, abre el instalador y sigue los pasos. Usa el acceso directo del
 
 Si eliges la versión portátil, extrae el ZIP completo y abre `MARTIN EXPRES.exe` dentro de la carpeta.
 
-Los archivos de esta rama corresponden al [código de la versión 0.5.1](https://github.com/superuserrrr/martinexpres/tree/v0.5.1). Puedes comprobar sus sumas SHA-256 en [SHA256SUMS.txt](SHA256SUMS.txt).
+Los archivos de esta rama corresponden al [código de la versión 0.5.2](https://github.com/superuserrrr/martinexpres/tree/v0.5.2). Puedes comprobar sus sumas SHA-256 en [SHA256SUMS.txt](SHA256SUMS.txt).
