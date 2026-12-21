@@ -2,9 +2,13 @@
 
 Juego de trenes en 2D hecho con Godot. Construye una maqueta, coloca paradas y cambia los desvíos mientras el tren recorre una Barcelona de juguete.
 
+**[Jugar sin instalador en Edge o Chrome (.zip)](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Navegador.zip)**
+
+Extrae el ZIP, abre `MARTIN EXPRES.html` y pulsa **Subir al tren**. Puedes jugar sin Internet en un navegador actualizado con WebGL 2. Usa el mismo archivo y perfil del navegador para conservar las maquetas. El juego de Windows guarda sus partidas por separado.
+
 **[Descargar el instalador para Windows de 64 bits (.exe)](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Instalador.exe)**
 
-Cierra el juego si lo tienes abierto, ejecuta el instalador y abre **MARTIN EXPRES** desde el escritorio. La actualización conserva las maquetas. El instalador no tiene firma digital y Windows puede mostrar un aviso de editor desconocido.
+Cierra el juego si lo tienes abierto, ejecuta el instalador y abre **MARTIN EXPRES** desde el escritorio. La actualización conserva las maquetas. El instalador y el juego portátil de Windows se distribuyen sin firma digital. Si el Control inteligente de aplicaciones los bloquea, mantén la protección activada y usa la edición de navegador.
 
 También puedes [descargar la versión portátil](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Portable.zip). Extrae el ZIP completo y abre `MARTIN EXPRES.exe` en la carpeta extraída.
 

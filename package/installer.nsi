@@ -1,6 +1,13 @@
 Unicode True
 !include "MUI2.nsh"
 !include "x64.nsh"
+; Optional Windows release with a verified publisher identity in the Windows store.
+; A failed signature or trust check must fail the build, including the uninstaller.
+!ifdef SIGN_RELEASE
+  !system 'python "sign_windows.py" "../builds/Portable/MARTIN EXPRES.exe"' = 0
+  !uninstfinalize 'python "sign_windows.py" "%1"' = 0
+  !finalize 'python "sign_windows.py" "%1"' = 0
+!endif
 Name "MARTIN EXPRES"
 OutFile "../builds/MARTIN-EXPRES-Instalador.exe"
 InstallDir "$LOCALAPPDATA\Programs\MartinExpres"

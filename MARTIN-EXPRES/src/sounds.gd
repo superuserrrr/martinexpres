@@ -20,6 +20,8 @@ func _exit_tree():
 
 func _ready():
 	add_child(voice)
+	# Don't expand a long MP3 into one large Web Audio sample on the title screen.
+	if OS.has_feature("web"): intro.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(intro)
 	voice.volume_db=-1
 	for i in 9:

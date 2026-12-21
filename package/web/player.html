@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#004943">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<title>MARTIN EXPRES</title>
+<link rel="icon" href="data:image/svg+xml;base64,@@ICON@@">
+<style>
+@font-face{font-family:Fredoka;src:url(data:font/ttf;base64,@@FONT@@) format("truetype");font-weight:300 700}
+*{box-sizing:border-box}
+html,body{background:#002f30;margin:0;height:100%;overflow:hidden;color:#004942;font-family:Fredoka,system-ui,sans-serif}
+[hidden]{display:none!important}
+#game{display:block;width:100%;height:100%;outline:0;touch-action:none}
+#sala{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;background:radial-gradient(ellipse at 50% 20%,#17766c77,transparent 70%),#004843}
+#sala:before{content:"";position:absolute;inset:0;opacity:.075;background:url(data:image/svg+xml;base64,@@ICON@@) 50% 50%/72px}
+article{width:min(92vw,103vh,792px);position:relative;font-size:min(1.84vw,2.06vh,15.84px);text-align:center;isolation:isolate;border-radius:2em;background:#fff2cd;padding:.54em;box-shadow:0 .6em #033e39,0 1.8em 3em #002722a1,inset 0 0 0 .23em #d29125}
+.ticket{overflow:hidden;border:.17em solid #996116;border-radius:1.55em;background:#fff5da}
+header{display:flex;align-items:center;justify-content:center;gap:.45em;font-size:2.55em;line-height:1.4;background:#004943;padding:.22em 0;color:#fff4ce;font-weight:650;letter-spacing:.02em;border-bottom:.12em solid #f6bd42}
+header img{height:1.17em}
+.scene{display:block;width:100%}
+.route{display:flex;align-items:center;justify-content:center;gap:1em;font-size:1.18em;letter-spacing:.12em;font-weight:620;padding:.92em 1em;color:#07524a}
+.track{width:26%;height:.18em;background:#b9781e;display:flex;align-items:center;justify-content:space-between}
+.track i{border-radius:50%;width:.7em;height:.7em;background:#fcba30;box-shadow:0 0 0 .16em #a4670f,0 0 0 .3em #fff5da}
+.stub{padding:1.35em 1em;border-top:.16em dashed #c89a55;background:#ffedc2}
+.stub:before,.stub:after{content:"";position:absolute;margin-top:-2.34em;width:1em;height:1.8em;background:#004843;border:.15em solid #b07823}
+.stub:before{left:-.05em;border-radius:0 2em 2em 0;border-left:none}
+.stub:after{right:-.05em;border-radius:2em 0 0 2em;border-right:none}
+button{color:#fffde8;font:650 2.3em/1.1 Fredoka,system-ui;letter-spacing:.015em;text-shadow:0 .07em .05em #14490775;background:linear-gradient(#5cbe25,#218407 65%,#22780c);box-shadow:0 0 0 .09em #31670a,0 .16em #194d0c,0 .24em .2em #69380b55,inset 0 .12em #a4da45;border:.09em solid #ffffd7;border-radius:2em;padding:.35em 1.04em .42em;display:inline-flex;align-items:center;gap:.45em;justify-content:center;cursor:pointer;min-width:12em;max-width:97%}
+button:disabled{background:#00645e;box-shadow:0 .15em #003830;cursor:progress}
+button:enabled:hover{filter:brightness(1.1)}
+button:enabled:active{transform:translateY(.12em)}
+button:focus-visible{outline:.14em solid #006cb1;outline-offset:.25em}
+button svg{width:1em;fill:currentColor}
+#hint{font-size:clamp(12px,1.12em,18px);font-weight:500;line-height:1.25;margin:1.05em auto 0;max-width:40em}
+#hint:empty{display:none}
+#licenses{position:absolute;bottom:.6em;right:1em;font:500 14px Fredoka;color:#fff3cb;text-decoration:none}
+#licenses:hover{text-decoration:underline}
+dialog{max-width:min(92vw,800px);background:#fff8e4;color:#004943;max-height:86vh;border:3px solid #ffc03a;border-radius:16px}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere}
+dialog form{position:sticky;top:0;text-align:right}
+dialog button{font-size:16px;min-width:0}
+dialog::backdrop{background:#003e3ad6}
+@media (max-height:560px){#licenses{bottom:.35em;right:.4em;font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="MARTIN EXPRES"></canvas>
+<main id="sala">
+<article>
+<div class="ticket">
+<header><img alt="" src="data:image/svg+xml;base64,@@ICON@@"> MARTIN EXPRES</header>
+<svg class="scene" viewBox="0 0 1200 425" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6fd9ff"/><stop offset="1" stop-color="#fbf8d4"/></linearGradient>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe979"/><stop offset="1" stop-color="#ffbb27"/></linearGradient>
+<pattern id="sleepers" width="64" height="24" patternUnits="userSpaceOnUse"><rect width="43" height="24" rx="6" fill="#864419"/><rect width="43" height="13" rx="5" fill="#b46b30"/></pattern>
+<image id="sheet" width="1254" height="1254" href="data:image/png;base64,@@TRAINS@@"/>
+<path id="cloud" d="M0 0a32 32 0 0 1 36-32 58 58 0 0 1 103-12 40 40 0 0 1 51 20A30 30 0 0 1 226 0Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h1200v425H0z"/>
+<circle fill="#fff099" cx="1058" cy="106" r="77"/><circle fill="url(#sun)" cx="1058" cy="106" r="65"/>
+<g fill="#fffefa"><use href="#cloud" x="30" y="126"/><use href="#cloud" x="1080" y="205"/><use href="#cloud" transform="translate(421 100) scale(.5)"/></g>
+<path fill="#83cbaa" d="M0 262Q186 84 398 239T840 225T1200 194V425H0Z"/>
+<path fill="#69b951" d="M0 274Q400 153 739 300T1200 223V425H0Z"/>
+<path fill="#b1da49" d="M0 300Q145 274 404 339T1200 302V425H0Z"/>
+<g fill="#fffefa" stroke="#fffefa"><ellipse cx="740" cy="51" rx="60" ry="25"/><circle cx="776" cy="46" r="31"/><circle cx="700" cy="47" r="22"/><circle cx="825" cy="70" r="21"/><circle cx="868" cy="85" r="14"/><circle cx="897" cy="103" r="10"/></g>
+<path d="M0 401H1200" stroke="#d09544" stroke-width="48"/>
+<path fill="url(#sleepers)" d="M0 398h1200v27H0z"/>
+<path d="M0 390H1200" stroke="#482d24" stroke-width="24"/><path d="M0 389H1200" stroke="#ae9a83" stroke-width="12"/><path d="M0 384H1200" stroke="#ffedc6" stroke-width="5"/>
+<svg x="100" y="115" width="452" height="267" viewBox="714 58 452 267"><use href="#sheet"/></svg>
+<svg x="538" y="115" width="530" height="267" viewBox="67 58 530 267"><use href="#sheet"/></svg>
+</svg>
+<div class="route">CORNELLÀ <span class="track"><i></i><i></i><i></i></span> BARCELONA</div>
+<div class="stub">
+<button id="ride" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 4Q6 1 10 3L29 14Q32 16 29 18L10 29Q6 31 6 28Z"/></svg><span aria-live="polite">PREPARANDO EL TREN…</span></button>
+<p id="hint" role="status"></p>
+<noscript>Abre este archivo con JavaScript activado en Edge o Chrome.</noscript>
+</div>
+</div>
+</article>
+<a id="licenses" href="#credits">Licencias</a>
+</main>
+<dialog id="credits"><form method="dialog"><button>Cerrar</button></form><pre>@@CREDITS@@</pre></dialog>
+<input id="music" type="file" accept=".mp3,.ogg,.wav" hidden>
+<script>
+const $ = id => document.getElementById(id);
+const play = $('ride'), title = play.querySelector('span'), hint = $('hint');
+$('licenses').onclick = e => { e.preventDefault(); $('credits').showModal(); };
+function reset(text, button) {
+  $('sala').hidden = false;
+  title.textContent = button;
+  hint.textContent = text;
+  play.onclick = () => location.reload();
+  play.disabled = false;
+}
+function failure(err) {
+  console.error(err);
+  reset('Abre el archivo completo en Edge o Chrome actualizado, en un equipo compatible con WebGL 2.', 'REINTENTAR');
+}
+window.addEventListener('unhandledrejection', event => failure(event.reason));
+function inflateAsset(id) {
+  const part = $(id);
+  const text = part.textContent.trim();
+  part.remove();
+  const bytes = new Uint8Array(text.length * .75);
+  let length = 0;
+  for (let i=0; i<text.length; i+=65536) {
+    const chunk = text.slice(i,i+65536);
+    if (Uint8Array.fromBase64) {
+      const block = Uint8Array.fromBase64(chunk);
+      bytes.set(block,length);
+      length += block.length;
+    } else {
+      const block = atob(chunk);
+      for (let j=0; j<block.length; j++) bytes[length++]=block.charCodeAt(j);
+    }
+  }
+  const stream = new Blob([bytes.subarray(0,length)]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream);
+}
+</script>
+<script>@@LOADER@@</script>
+<script type="application/octet-stream" id="motor">@@MOTOR@@</script>
+<script type="application/octet-stream" id="pack">@@PACK@@</script>
+<script>
+async function prepare() {
+  const canvas = $('game');
+  const missing = Engine.getMissingFeatures({threads:false});
+  if (missing.length || !window.DecompressionStream || !Engine.isAudioWorkletAvailable()) {
+    throw new Error('Falta compatibilidad del navegador. '+missing.join(', '));
+  }
+  const engine = new Engine({canvas, executable:'martin', canvasResizePolicy:2,
+    locale:'es', focusCanvasOnStart:true, args:['--main-pack','martin.pck'],
+    onExit: code => code ? failure(new Error('Salida '+code)) :
+      reset('Puedes cerrar esta pestaña.', 'VOLVER A JUGAR')});
+  window.MartinWeb = {
+    returnToTicket(restart) {
+      reset('Puedes cerrar esta pestaña.', 'VOLVER A JUGAR');
+      play.onclick=() => {
+        play.disabled=true;
+        play.onclick=null;
+        restart();
+        $('sala').hidden=true;
+        canvas.focus();
+      };
+    },
+    pickSong(callback) {
+      const input=$('music');
+      input.value='';
+      input.onchange=async () => {
+        const file=input.files[0];
+        if (!file) return;
+        const ext=file.name.split('.').pop().toLowerCase();
+        if (!['wav','ogg','mp3'].includes(ext)) return callback('');
+        try {
+          const content=await file.arrayBuffer();
+          engine.copyToFS('/tmp/portada.'+ext,content);
+        } catch { callback(''); return; }
+        callback(ext);
+      };
+      input.click();
+    }
+  };
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  await Promise.all([engine.init('martin'), inflateAsset('pack').arrayBuffer()
+    .then(data => engine.preloadFile(data,'martin.pck'))]);
+  title.textContent='SUBIR AL TREN';
+  play.disabled=false;
+  play.onclick=async () => {
+    play.disabled=true;
+    title.textContent='¡EN MARCHA!';
+    await engine.start();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      $('sala').hidden=true;
+      canvas.focus();
+    }));
+  };
+  document.addEventListener('keydown', e => {
+    if (!$('sala').hidden && !$('credits').open && document.activeElement!==$('licenses')
+        && !e.repeat && (e.key==='Enter'||e.key===' ')) {
+      e.preventDefault();
+      play.click();
+    }
+  });
+}
+prepare().catch(failure);
+</script>
+</body></html>

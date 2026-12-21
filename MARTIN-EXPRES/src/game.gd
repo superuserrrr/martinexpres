@@ -24,6 +24,8 @@ var inside_tunnel:=false
 var crank:=0
 var arc_clock:=.0
 var reach_speed:=false
+var web_song_callback
+var web_restart_callback
 
 func _ready():
 	Engine.max_fps=60
@@ -34,6 +36,9 @@ func _ready():
 		board.preset(i)
 		layouts.append(board.encode())
 	if not no_save: load_player()
+	if OS.has_feature("web") and not OS.is_userfs_persistent():
+		save_warning="El navegador solo guardará esta partida hasta cerrar la pestaña."
+		no_save=true
 	board.restore(layouts[slot])
 	depot_choice=train
 	get_tree().auto_accept_quit=false
@@ -361,7 +366,34 @@ func pick_option(i:int):
 		message(STOPS[i] if mode=="paradas" else "DESVÍO A LA IZQUIERDA" if i==0 else "DESVÍO A LA DERECHA",1.4)
 	if mode=="vias" or drop==INVALID: snd.say(PICK_VOICE[mode][i])
 
+func select_song(path:String):
+	if not path.is_empty() and snd.import_song(path):
+		music_status="Se escuchará la próxima vez que abras el juego."
+		save_player()
+	else: music_status="No se pudo leer el audio. Prueba otro archivo."
+	queue_redraw()
+
+func web_song_ready(args:Array):
+	# The chooser only writes to a fixed temporary file in the in-memory filesystem.
+	var ext=String(args[0]) if not args.is_empty() else ""
+	if ext not in Sound.FORMATS:
+		select_song("")
+		return
+	var path="/tmp/portada."+ext
+	select_song(path)
+	DirAccess.remove_absolute(path)
+
 func choose_music():
+	if OS.has_feature("web"):
+		var bridge=JavaScriptBridge.get_interface("MartinWeb")
+		if bridge==null or no_save:
+			music_status="No se puede guardar música en este navegador."
+			queue_redraw()
+			return
+		if web_song_callback==null:
+			web_song_callback=JavaScriptBridge.create_callback(web_song_ready)
+		bridge.pickSong(web_song_callback)
+		return
 	var dialog=FileDialog.new()
 	dialog.access=FileDialog.ACCESS_FILESYSTEM
 	dialog.file_mode=FileDialog.FILE_MODE_OPEN_FILE
@@ -372,11 +404,7 @@ func choose_music():
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.file_selected.connect(func(path):
 		dialog.queue_free()
-		if snd.import_song(path):
-			music_status="Se escuchará la próxima vez que abras el juego."
-			save_player()
-		else: music_status="No se pudo leer el audio. Prueba otro archivo."
-		queue_redraw()
+		select_song(path)
 	)
 	dialog.popup_centered_ratio(.8)
 
@@ -663,7 +691,20 @@ func close_game():
 	snd.silence()
 	# Allow the audio server to release the final playback before exiting.
 	await get_tree().create_timer(.2).timeout
+	if OS.has_feature("web"):
+		var bridge=JavaScriptBridge.get_interface("MartinWeb")
+		if bridge!=null:
+			# Return to the ticket. Reloading the document would require a
+			# second download if the player started online and then went offline.
+			web_restart_callback=JavaScriptBridge.create_callback(restart_in_tab)
+			get_tree().paused=true
+			bridge.returnToTicket(web_restart_callback)
+			return
 	get_tree().quit()
+
+func restart_in_tab(_args:Array):
+	get_tree().paused=false
+	get_tree().call_deferred("reload_current_scene")
 
 func _notification(what):
 	if not game_ready or closing: return

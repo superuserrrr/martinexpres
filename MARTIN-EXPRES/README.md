@@ -18,6 +18,22 @@ En Linux, desde la raíz que contiene el proyecto y `package`, instala Godot con
 
 El perfil x86_64 usa GL Compatibility con OpenGL 3.3 y permite el mecanismo de reserva ANGLE de Godot. En Godot 4.7.2, los valores 0, 1 y 2 de `export_angle` y `export_d3d12` significan automático, sí y no. Usamos 2 para ambos. Controlan la copia de bibliotecas adicionales al exportar. No cambian el renderizador. El motor y el controlador gráfico se inicializan antes de que arranque el código del juego.
 
+### Juego de navegador en un solo archivo
+
+Desde la raíz, importa primero el proyecto con `godot --headless --path MARTIN-EXPRES --import`. Usa Python 3.10 o posterior y la plantilla oficial de Godot 4.7.2 para web sin hilos. Sustituye la ruta de la plantilla por la que tengas en tu equipo.
+
+```sh
+python3 package/web/build.py /ruta/web_nothreads_release.zip builds/MARTIN-EXPRES.html
+```
+
+El HTML incluye el motor, los procesadores de audio, las licencias y el paquete de juego. El botón de entrada inicia el sonido mediante un gesto del jugador. La opción de música lee únicamente el archivo que elige el jugador. El guardado depende de IndexedDB. Cambiar de navegador, usar un perfil privado o borrar sus datos puede hacer que dejes de ver las maquetas.
+
+### Firmar una distribución de Windows
+
+La firma requiere un certificado de firma de código reconocido por Windows y acceso a su clave desde el almacén personal del usuario que publica. La compilación normal genera archivos sin firmar. Para una publicación firmada, prepara una exportación nueva en `builds/Portable` con los mismos archivos que en `prepare.sh` y ejecuta `python package/packaging.py` antes de firmar.
+
+En Windows, con Python, NSIS y SignTool del SDK de Windows en el PATH, define `MARTIN_CERT_SHA1` con la huella del certificado y `MARTIN_TIMESTAMP_URL` con la URL RFC 3161 del proveedor. Ejecuta `makensis /DSIGN_RELEASE package\installer.nsi` desde la raíz. NSIS firma el juego antes de incluirlo, después el desinstalador y finalmente el instalador. Se comprueba cada firma con SignTool. Si hay un error, descarta esa compilación. Crea el ZIP portátil a partir de la carpeta firmada. Conserva las claves fuera del repositorio.
+
 ## Mantenimiento 0.5.1
 
 `src/save_store.gd` valida cada mesa y conserva el original dañado antes de reanudar el guardado. Las mesas válidas tienen preferencia sobre las copias anteriores. El circuito de cada reto se prepara aparte. Los cambios de pantalla y el inicio de una partida ya no guardan el circuito del reto en el taller.
