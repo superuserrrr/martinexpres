@@ -20,6 +20,10 @@ var music_status:=""
 
 func welcome():
 	draw_texture_rect(COVER,AREA,false)
+	# Non-interactive maker's plate, clear of the main play button.
+	box(Rect2(24,926,324,54),Color("003f3ef5"),21,CREAM,2)
+	panot(Vector2(55,953),29,GOLD)
+	label("Creado por superuser1",Vector2(204,953),24,CREAM,254)
 	register("play",Rect2(366,770,869,207))
 	register("sound",Rect2(1325,12,119,119))
 	register("settings",Rect2(1461,12,119,119))

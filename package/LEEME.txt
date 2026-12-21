@@ -1,4 +1,4 @@
-MARTIN EXPRES  ·  0.5.1
+MARTIN EXPRES  ·  0.5.2
 Trenes de Barcelona y Cornellà
 
 INSTALACIÓN EN WINDOWS DE 64 BITS

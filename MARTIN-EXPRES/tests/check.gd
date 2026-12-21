@@ -328,6 +328,7 @@ func test_all():
 	g.set_process(false)
 	check(g.train==1,"diesel on first visit")
 	await snap("title")
+	check(g.button_at(Vector2(204,953))=="" and g.button_at(Vector2(800,869))=="play","credit does not overlap play")
 	g.press_at(Vector2(722,879))
 	g.release_at(Vector2(722,879))
 	await snap("cochera")
