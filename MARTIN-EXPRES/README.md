@@ -14,7 +14,15 @@ Juego 2D local para Windows x64. La carpeta `MARTIN-EXPRES` contiene el proyecto
 
 Abre `project.godot` con Godot 4.7.2 y sus plantillas oficiales de exportación. La opción de exportación es **Windows Desktop**. El ejecutable y el archivo PCK deben permanecer juntos.
 
-En Linux, desde la raíz que contiene el proyecto y `package`, instala Godot con sus plantillas de Windows, Python 3 y NSIS 3.11. Ejecuta `bash package/prepare.sh`. El instalador utiliza el icono del panot extraído de los recursos que genera Godot. El proyecto solo requiere el motor estándar, sin extensiones. La aplicación no solicita credenciales ni consulta servicios externos.
+En Linux, desde la raíz que contiene el proyecto y `package`, instala Godot con sus plantillas de Windows, Python 3 y NSIS 3.11. Ejecuta `bash package/prepare.sh`. NSIS utiliza el icono fijo `package/Panot.ico`. El empaquetado comprueba que las versiones del proyecto, el perfil, el instalador y la guía coinciden. La aplicación no solicita credenciales ni consulta servicios externos.
+
+El perfil x86_64 usa GL Compatibility con OpenGL 3.3 y permite el mecanismo de reserva ANGLE de Godot. En Godot 4.7.2, los valores 0, 1 y 2 de `export_angle` y `export_d3d12` significan automático, sí y no. Usamos 2 para ambos. Controlan la copia de bibliotecas adicionales al exportar. No cambian el renderizador. El motor y el controlador gráfico se inicializan antes de que arranque el código del juego.
+
+## Mantenimiento 0.5.1
+
+`src/save_store.gd` valida cada mesa y conserva el original dañado antes de reanudar el guardado. Las mesas válidas tienen preferencia sobre las copias anteriores. El circuito de cada reto se prepara aparte. Los cambios de pantalla y el inicio de una partida ya no guardan el circuito del reto en el taller.
+
+Para una compilación local con música propia, importa `audio/portada.mp3` antes de exportar. Es un recurso opcional excluido de Git. La selección de Ajustes tiene prioridad y la música termina al salir de la portada.
 
 ## Pruebas independientes
 

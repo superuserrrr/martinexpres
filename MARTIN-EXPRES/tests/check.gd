@@ -19,13 +19,62 @@ func snap(id):
 	await process_frame
 	await process_frame
 	if dir!="":
+		g.queue_redraw()
 		await RenderingServer.frame_post_draw
 		var img=root.get_texture().get_image()
 		check(img.save_png(dir+"/"+id+".png")==OK,"capture "+id)
 
 func tap(x,y):
-	g.press_at(Vector2(x,y))
-	g.release_at(Vector2(x,y))
+	for down in [true,false]:
+		var event=InputEventMouseButton.new()
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.position=Vector2(x,y)
+		event.pressed=down
+		g._input(event)
+
+func press_key(key:int,shift:=false):
+	var event=InputEventKey.new()
+	event.keycode=key
+	event.shift_pressed=shift
+	event.pressed=true
+	g._input(event)
+	event.pressed=false
+	g._input(event)
+
+func test_desktop():
+	g.change(g.TITLE)
+	press_key(KEY_SPACE)
+	press_key(KEY_TAB)
+	press_key(KEY_DOWN)
+	press_key(KEY_ENTER)
+	check(g.page==g.RUN and g.duel,"keyboard challenge selection")
+	press_key(KEY_EQUAL,true)
+	check(g.speed==3,"US keyboard plus")
+	press_key(KEY_PLUS)
+	check(g.speed==4,"direct plus")
+	press_key(KEY_MINUS)
+	press_key(KEY_DOWN)
+	press_key(KEY_H)
+	check(g.speed==2 and g.whistle_time>0,"keyboard speed and whistle")
+	press_key(KEY_ESCAPE)
+	check(g.paused,"pause on Esc")
+	press_key(KEY_ESCAPE)
+	check(g.page==g.EDIT,"return to editor")
+	g.do_action("slot2")
+	g.new_layout(2)
+	press_key(KEY_1)
+	press_key(KEY_RIGHT)
+	press_key(KEY_ENTER)
+	check(g.board.tiles.has(g.keycell),"track without a mouse")
+	press_key(KEY_R)
+	check(g.board.tiles[g.keycell].y==1,"rotate without a mouse")
+	press_key(KEY_DELETE)
+	check(not g.board.tiles.has(g.keycell),"delete selected track without a mouse")
+	g.do_action("slot0")
+	g.save_warning="Se protegió el archivo dañado. Se recuperó de la copia la mesa 2."
+	g.change(g.TITLE)
+	await snap("recuperacion")
+	g.save_warning=""
 
 func test_selectors():
 	g.do_action("depot")
@@ -49,6 +98,7 @@ func test_selectors():
 	await snap("ave")
 	g.do_action("edit")
 	g.do_action("slot2")
+	g.new_layout(2)
 	await snap("blanco")
 	for y in g.Rail.H:
 		for x in g.Rail.W:
@@ -381,6 +431,7 @@ func test_all():
 	await test_selectors()
 	await test_extras()
 	await test_pink_steam()
+	await test_desktop()
 	g.change(g.TITLE)
 	g.do_action("settings")
 	await snap("ajustes")

@@ -39,6 +39,8 @@ var car_count:=2
 var turnpos:=INVALID
 var paint_mode:=false
 var painted:={}
+var save_warning:=""
+var open_ends:=false
 var save_flash:=0.0
 var patterns:={}
 var note:=""
@@ -108,6 +110,7 @@ func joins_and_knobs(at:Vector2,p:Vector2i,t:Vector3i):
 		if linked and dir>=2: continue
 		var col=Color("98572f")
 		if not linked and page==EDIT:
+			open_ends=true
 			draw_circle(pos,13+sin(age*4),Color("ffed6373"))
 		draw_line(pos+orth*24,pos-orth*24,col,1.8,true)
 		draw_circle(pos+side*5,9,col,true,-1,true)
@@ -219,6 +222,7 @@ func show_stop(p:Vector2i,id:int):
 	else: label(STOPS[id],sign,21,CREAM,w-10)
 
 func draw_route():
+	open_ends=false
 	show_grass()
 	var theme=train if page==RUN and train in [3,4] else 0
 	for p in board.tiles:

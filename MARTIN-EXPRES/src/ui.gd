@@ -45,6 +45,7 @@ const OBJECT = [Rect2(22,83,390,300),Rect2(431,15,392,386),Rect2(851,51,394,347)
  Rect2(45,864,340,355),Rect2(461,875,322,326),Rect2(831,901,400,275)]
 var font = FontVariation.new()
 var cache := {}
+var text_metrics := {}
 var hits := []
 var hot := ""
 var held := ""
@@ -66,11 +67,17 @@ func init_style():
 	font.variation_opentype={0x77676874:650.0}
 
 func label(txt:String,p:Vector2,size:int,col:Color=TEAL,limit:float=1600,outline:int=0):
-	var textsize=font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size)
-	if textsize.x>limit:
-		size=max(11,int(size*limit/textsize.x))
-		textsize=font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size)
-	var base=(p+Vector2(-textsize.x*0.5,(font.get_ascent(size)-font.get_descent(size))*0.5-1)).round()
+	var key=[txt,size,limit]
+	if not text_metrics.has(key):
+		var width=font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+		if width>limit:
+			size=maxi(11,int(size*limit/width))
+			width=font.get_string_size(txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+		if text_metrics.size()>=512: text_metrics.clear()
+		text_metrics[key]=[size,Vector2(-width*.5,(font.get_ascent(size)-font.get_descent(size))*.5-1)]
+	var metrics=text_metrics[key]
+	size=metrics[0]
+	var base=(p+metrics[1]).round()
 	if outline>0: draw_string_outline(font,base,txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size,outline,NAVY)
 	draw_string(font,base,txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size,col)
 

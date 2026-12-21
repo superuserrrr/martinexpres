@@ -1,5 +1,6 @@
 extends "res://src/screens.gd"
 
+var save_store=preload("res://src/save_store.gd").new()
 var save_name:="user://mis_maquetas.json"
 const RATES=[0.0,1.22,2.1,3.0,4.0,5.25]
 var depot_back:=TITLE
@@ -10,6 +11,7 @@ var handle_pointer:=false
 var launch_target:=0.0
 var station_pause:=0.0
 var game_ready:=false
+var closing:=false
 var restore_engine:=-1
 var speech_delay:=0.0
 var pending_speech:=""
@@ -25,6 +27,7 @@ var reach_speed:=false
 
 func _ready():
 	Engine.max_fps=60
+	OS.low_processor_usage_mode=true
 	init_style()
 	add_child(snd)
 	for i in 3:
@@ -40,62 +43,39 @@ func _ready():
 		snd.say("inicio")
 
 func load_player():
-	for file in [save_name,save_name+".bak"]:
-		if not FileAccess.file_exists(file): continue
-		var json=JSON.new()
-		if json.parse(FileAccess.get_file_as_string(file))!=OK: continue
-		var data=json.data
-		if not data is Dictionary or not data.get("layouts") is Array or data.layouts.size()!=3: continue
-		var probe=Rail.new()
-		var saved=[]
-		var raw_version=data.get("version",1)
-		var version=int(raw_version) if raw_version is float or raw_version is int else 0
-		for i in data.layouts.size():
-			var sheet=data.layouts[i]
-			if not sheet is Dictionary or not probe.restore(sheet): break
-			if i<2 and version in [1,2]:
-				var original=Rail.new()
-				original.preset(i,version)
-				if probe.origin==original.origin and probe.forward==original.forward and probe.tiles==original.tiles and probe.stops==original.stops:
-					probe.preset(i)
-			saved.append(probe.encode())
-		if saved.size()!=3: continue
-		layouts=saved
-		if data.get("slot") is float or data.get("slot") is int: slot=clampi(int(data.slot),0,2)
-		if data.get("train") is float or data.get("train") is int: train=clampi(int(data.train),0,NAMES.size()-1)
-		# The original electric train was the orange regional service.
-		electric=2 if train==2 else 0
-		if data.get("electric") is float or data.get("electric") is int: electric=clampi(int(data.electric),0,2)
-		muted=data.get("mute",false)==true
-		snd.muted=muted
-		snd.speech=data.get("speech",true)==true
-		var fmt=data.get("intro","")
-		snd.intro_format=fmt if fmt in Sound.FORMATS else ""
-		calm=data.get("calm",false)==true
-		return
+	var data=save_store.read_game(save_name)
+	if data.is_empty(): return
+	layouts=data.layouts
+	if data.get("slot") is float or data.get("slot") is int: slot=clampi(int(data.slot),0,2)
+	if data.get("train") is float or data.get("train") is int: train=clampi(int(data.train),0,NAMES.size()-1)
+	# The original electric train was the orange regional service.
+	electric=2 if train==2 else 0
+	if data.get("electric") is float or data.get("electric") is int: electric=clampi(int(data.electric),0,2)
+	muted=data.get("mute",false)==true
+	snd.muted=muted
+	snd.speech=data.get("speech",true)==true
+	var fmt=data.get("intro","")
+	snd.intro_format=fmt if fmt in Sound.FORMATS else ""
+	calm=data.get("calm",false)==true
+	save_warning=save_store.notice
 
-func save_player():
-	if no_save: return
-	var f=FileAccess.open(save_name+".new",FileAccess.WRITE)
-	if not f:
-		message("No se ha podido guardar esta vez.")
-		return
-	f.store_string(JSON.stringify({"version":4,"layouts":layouts,"slot":slot,"train":restore_engine if restore_engine>=0 else train,"electric":electric,"mute":muted,"speech":snd.speech,"calm":calm,"intro":snd.intro_format}))
-	f.flush()
-	var ok=f.get_error()==OK
-	f.close()
-	if ok:
-		var folder=DirAccess.open("user://")
-		var name_local=save_name.get_file()
-		if folder.file_exists(name_local):
-			if folder.rename(name_local,name_local+".bak")!=OK: ok=false
-		if ok: ok=folder.rename(name_local+".new",name_local)==OK
-	if not ok: message("No se ha podido guardar esta vez.")
+func save_player(edited:=false) -> bool:
+	if no_save: return false
+	var data={"version":4,"layouts":layouts,"slot":slot,"train":restore_engine if restore_engine>=0 else train,"electric":electric,"mute":muted,"speech":snd.speech,"calm":calm,"intro":snd.intro_format}
+	var result=save_store.write_game(save_name,data,edited)
+	if result==ERR_SKIP: return false
+	if result!=OK:
+		save_warning=save_store.notice if save_store.read_only else "No se ha podido guardar esta vez."
+		message(save_warning)
+		return false
+	save_warning=""
+	return true
 
 func save_layout():
-	layouts[slot]=board.encode()
-	save_flash=.59
-	save_player()
+	var current=board.encode()
+	if layouts[slot]==current: return
+	layouts[slot]=current
+	if save_player(true): save_flash=.59
 
 func remember():
 	history.append(board.encode())
@@ -114,6 +94,7 @@ func travel_history(redo:bool):
 func message(text:String,seconds=2.2):
 	note=text
 	note_time=seconds
+	queue_redraw()
 
 func change(where:int):
 	if page==TITLE and where!=TITLE: snd.finish_intro()
@@ -179,23 +160,27 @@ func choose_engine(i:int):
 	elif train in [0,ROSE]: message(engine_name())
 	elif train==2: message(engine_name()+"    ·    ELÉCTRICO")
 
-func start_journey(challenge:=false):
-	if page==EDIT: save_layout()
-	duel=challenge
-	tokens.clear()
-	collected=0
-	if challenge:
-		tokens=board.challenge(level)
-		goal_count=tokens.size()
-		if train in [3,4]:
-			restore_engine=train
-			train=1
-	else: board.restore(layouts[slot])
-	if not board.begin():
+func start_journey(challenge:=false,next_level:int=level):
+	# Build the trip separately. change() may still save the workshop on exit.
+	var route=Rail.new()
+	var goals=[]
+	if challenge: goals=route.challenge(next_level)
+	else: route.restore(board.encode() if page==EDIT else layouts[slot])
+	if not route.begin() or (challenge and goals.is_empty()):
 		message("Coloca una vía para empezar")
 		snd.say("taller")
 		return
 	change(RUN)
+	board=route
+	duel=challenge
+	tokens=goals
+	collected=0
+	if challenge:
+		level=next_level
+		goal_count=tokens.size()
+		if train in [3,4]:
+			restore_engine=train
+			train=1
 	turnpos=board.next_points()
 	speed=2
 	car_count=0 if challenge or train in [3,4] else 2
@@ -272,6 +257,7 @@ func add_spark(at:Vector2,c:Color):
 
 func win():
 	popup="win"
+	queue_redraw()
 	snd.say("bravo" if page==RUN else "tibidabo")
 	snd.fx("reward",-11)
 	for j in 71:
@@ -319,11 +305,14 @@ func release_charge():
 func popup_show(id:String):
 	popup_prev=popup
 	popup=id
+	if id=="challenges": challenge_choice=0
 	charging=false
 	held=""
 	hits.clear()
+	queue_redraw()
 
 func popup_close():
+	queue_redraw()
 	pending_cell=INVALID
 	if popup=="win": change(EDIT)
 	else:
@@ -387,6 +376,7 @@ func choose_music():
 			music_status="Se escuchará la próxima vez que abras el juego."
 			save_player()
 		else: music_status="No se pudo leer el audio. Prueba otro archivo."
+		queue_redraw()
 	)
 	dialog.popup_centered_ratio(.8)
 
@@ -437,8 +427,7 @@ func do_action(id:String):
 				popup_show("confirm")
 			"accept":
 				if popup=="quit":
-					save_player()
-					get_tree().quit()
+					close_game()
 				else:
 					new_layout(2 if pending=="empty" else slot)
 					popup=""
@@ -469,9 +458,7 @@ func do_action(id:String):
 					if keycell!=INVALID and board.tiles.has(keycell): rotate_at(keycell)
 					elif board.tiles.has(last_press) and board.tiles[last_press].x==tool: rotate_at(last_press)
 			"start": start_journey()
-			"collect":
-				level=0
-				start_journey(true)
+			"collect": start_journey(true,0)
 			"hill":
 				stage=0
 				reset_hill()
@@ -503,8 +490,7 @@ func do_action(id:String):
 					stage=(stage+1)%3
 					reset_hill()
 				else:
-					level=(level+1)%3
-					start_journey(true)
+					start_journey(true,(level+1)%3)
 	queue_redraw()
 
 func rotate_at(p:Vector2i):
@@ -602,15 +588,21 @@ func key_action(code:int,ctrl:bool=false):
 				choice=posmod(choice+(-step if code in [KEY_UP,KEY_LEFT] else step),PICK_VOICE[popup].size())
 				snd.say(PICK_VOICE[popup][choice])
 			if fire: do_action("pick"+str(choice))
+		elif popup=="challenges":
+			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT,KEY_TAB]:
+				challenge_choice=posmod(challenge_choice+(-1 if code in [KEY_UP,KEY_LEFT] else 1),4)
+			if fire: do_action(["free","collect","hill","future"][challenge_choice])
 		elif fire:
 			if popup=="win": do_action("next")
 			elif popup=="help": popup_close()
+			elif popup=="quit": do_action("accept")
 		return
 	if code==KEY_M: do_action("sound")
 	match page:
 		TITLE:
 			if fire: do_action("play")
 		DEPOT:
+			if code==KEY_TAB: do_action("challenges")
 			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]:
 				depot_choice=posmod(depot_choice+(-1 if code in [KEY_UP,KEY_LEFT] else 1),NAMES.size())
 				snd.say(Sound.NAMES[depot_choice])
@@ -646,6 +638,7 @@ func key_action(code:int,ctrl:bool=false):
 			if fire: arm()
 
 func _input(e):
+	if closing: return
 	if e is InputEventMouseMotion:
 		move_to(e.position)
 	elif e is InputEventMouseButton:
@@ -655,14 +648,28 @@ func _input(e):
 		elif e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and page==EDIT and popup=="":
 			rotate_at(grid_at(e.position))
 	elif e is InputEventKey and not e.echo:
-		if e.pressed: key_action(e.keycode,e.ctrl_pressed)
+		if e.pressed:
+			var key=e.keycode
+			# A US keyboard produces + with Shift and the equals key.
+			if key==KEY_EQUAL and (e.shift_pressed or e.unicode==43): key=KEY_PLUS
+			key_action(key,e.ctrl_pressed)
 		elif e.keycode in [KEY_ENTER,KEY_SPACE,KEY_KP_ENTER] and page in [HILL,FUTURE]: release_charge()
 	queue_redraw()
 
+func close_game():
+	if closing: return
+	closing=true
+	save_player()
+	snd.silence()
+	# Allow the audio server to release the final playback before exiting.
+	await get_tree().create_timer(.2).timeout
+	get_tree().quit()
+
 func _notification(what):
-	if not game_ready: return
+	if not game_ready or closing: return
+	if what==NOTIFICATION_WM_SIZE_CHANGED: queue_redraw()
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
-		if popup=="quit": get_tree().quit()
+		if popup=="quit": close_game()
 		else: popup_show("quit")
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		held=""
@@ -671,6 +678,7 @@ func _notification(what):
 		charging=false
 		if page==RUN: paused=true
 		save_player()
+		queue_redraw()
 
 func move_train(dt:float):
 	if station_pause>0:
@@ -798,8 +806,12 @@ func advance_crash(dt):
 		crash_tick+=1
 
 func _process(delta):
-	if not game_ready: return
+	if not game_ready or closing: return
 	var dt=minf(delta,.075)
+	# Include the final frame of every transient so the last sprite disappears.
+	var redraw=not (ribbons.is_empty() and hearts.is_empty() and smoke.is_empty() and flashy.is_empty())
+	redraw=redraw or flare>0 or whistle_time>0 or (save_flash>0 and save_flash<=dt) or (note_time>0 and note_time<=dt)
+	var hint_tick=int(age*15)!=int((age+dt)*15)
 	age+=dt
 	flare=maxf(0,flare-dt)
 	whistle_time=maxf(0,whistle_time-dt)
@@ -829,7 +841,13 @@ func _process(delta):
 	for i in range(flashy.size()-1,-1,-1):
 		flashy[i][2]+=dt
 		if flashy[i][2]>=1.72: flashy.remove_at(i)
-	queue_redraw()
+	if not paused and popup=="":
+		match page:
+			EDIT: redraw=redraw or ((cue!=INVALID or open_ends) and hint_tick and not calm)
+			DEPOT: redraw=redraw or not calm
+			HILL: redraw=redraw or charging or launched
+			_: redraw=true
+	if redraw: queue_redraw()
 
 func _draw():
 	hits.clear()

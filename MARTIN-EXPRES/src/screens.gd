@@ -1,6 +1,7 @@
 extends "res://src/table.gd"
 
 var depot_choice:=0
+var challenge_choice:=0
 var result:=""
 var elapsed:=0.0
 var flight:=0.0
@@ -22,6 +23,7 @@ func welcome():
 	register("play",Rect2(366,770,869,207))
 	register("sound",Rect2(1325,12,119,119))
 	register("settings",Rect2(1461,12,119,119))
+	if save_warning!="": plaque(Rect2(164,638,1272,85),save_warning,30,false)
 	if hot=="play" or held=="play":
 		box(Rect2(376,770,847,199),Color(1,1,1,.12),95,Color("ffffbc"),5)
 	if muted:
@@ -158,7 +160,7 @@ func over_menu():
 			btn("music",Rect2(423,579,750,80),"MÚSICA DE INICIO",GOLD,"play",33)
 			btn("screen",Rect2(423,672,373,80),"PANTALLA",BLUE,"",32)
 			btn("quit",Rect2(810,672,363,80),"SALIR",RED,"",32)
-			label("MARTIN EXPRES   ·   0.5.0",Vector2(800,789),24)
+			label("MARTIN EXPRES   ·   "+ProjectSettings.get_setting("application/config/version"),Vector2(800,789),24)
 		"music":
 			label("Solo suena una vez al abrir el juego.",Vector2(800,344),35)
 			label("MP3, WAV u OGG  ·  Se guarda en este equipo.",Vector2(800,405),27)
@@ -179,13 +181,13 @@ func over_menu():
 					for d in dirs: draw_line(v,v+Vector2(Rail.STEP[d])*7.5,Color("714622"),6)
 				if data.cells.is_empty(): icon("plus",pos+Vector2(143,93),50,TEAL)
 				label(["SANTS","EL OCHO","LIBRE"][i],pos+Vector2(144,201),33)
-			label("Cada maqueta guarda tus cambios automáticamente.",Vector2(800,638),29)
+			label(save_warning if save_warning!="" else "Cada maqueta guarda tus cambios automáticamente.",Vector2(800,638),29,TEAL,946)
 			btn("restore",Rect2(365,690,430,89),"RECUPERAR MODELO",BLUE,"again",27)
 			btn("empty",Rect2(820,690,415,89),"VACIAR MESA",CREAM,"erase",30)
 		"challenges":
 			for i in 4:
 				var rect=Rect2(347,299+i*127,902,111)
-				btn(["free","collect","hill","future"][i],rect,"",CREAM)
+				btn(["free","collect","hill","future"][i],rect,"",CREAM,"",32,challenge_choice==i)
 				var mid=rect.get_center()
 				if i==0: prop(3,mid-Vector2(312,3),107)
 				if i==1: vehicle(1 if train in [3,4] else train,mid-Vector2(312,4),153,1)
@@ -198,7 +200,7 @@ func over_menu():
 				label(["Construye y conduce","Tres niveles con cada vez más desvíos","Mantén pulsado y suelta para llegar","Junta las luces del Maglev y del Hyperloop"][i],mid+Vector2(32,23),26,TEAL,601)
 				icon("play",mid+Vector2(382,0),42,GREEN)
 		"help":
-			var steps=["Toca una pieza y después una casilla.","Usa GIRAR para orientar el desvío o la parada.","Pon la bandera donde quieras empezar.","Pulsa INICIAR. Toca una palanca para cambiar de vía.","Si falta una pieza, REPARAR te enseña dónde."]
+			var steps=["Elige una pieza y después una casilla.","Usa GIRAR para orientar la vía o el desvío.","Pon la bandera donde quieras empezar.","Pulsa INICIAR. Pulsa una palanca para cambiar de vía.","Si falta una pieza, REPARAR te enseña dónde."]
 			for i in 5:
 				var yy=344+82*i
 				draw_circle(Vector2(374,yy),30,TEAL)

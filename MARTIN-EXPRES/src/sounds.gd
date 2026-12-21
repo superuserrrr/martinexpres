@@ -5,6 +5,7 @@ const NEW_CLIPS = ["martin","tope","cornella","escuela","paradas","electricos","
 var voice := AudioStreamPlayer.new()
 var intro := AudioStreamPlayer.new()
 const FORMATS=["mp3","ogg","wav"]
+const COVER_TRACK="res://audio/portada.mp3"
 var intro_format:=""
 var intro_started:=false
 var intro_folder:="user://musica"
@@ -13,6 +14,9 @@ var clips := {}
 var muted := false
 var speech := true
 var index := 0
+
+func _exit_tree():
+	silence()
 
 func _ready():
 	add_child(voice)
@@ -75,6 +79,10 @@ func start_intro():
 	var song:AudioStream
 	if intro_format in FORMATS:
 		song=read_song(intro_folder.path_join("portada."+intro_format))
+	# Optional local edition. Only load the track if the player needs it.
+	if not song and ResourceLoader.exists(COVER_TRACK):
+		song=load(COVER_TRACK)
+		if song is AudioStreamMP3: song.loop=false
 	intro.stream=song if song!=null else clips.jingle
 	intro.volume_db=-14 if song!=null else -19
 	intro.play()

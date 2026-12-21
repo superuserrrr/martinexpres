@@ -7,10 +7,10 @@ InstallDir "$LOCALAPPDATA\Programs\MartinExpres"
 RequestExecutionLevel user
 SetCompressor /SOLID zlib
 SetOverwrite on
-VIProductVersion "0.5.0.0"
+VIProductVersion "0.5.1.0"
 VIAddVersionKey "ProductName" "MARTIN EXPRES"
 VIAddVersionKey "FileDescription" "Instalador de MARTIN EXPRES"
-VIAddVersionKey "FileVersion" "0.5.0"
+VIAddVersionKey "FileVersion" "0.5.1"
 VIAddVersionKey "LegalCopyright" "MARTIN EXPRES"
 !define MUI_ICON "Panot.ico"
 !define MUI_UNICON "Panot.ico"
@@ -31,9 +31,28 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Check the exact installation, without closing other copies or requiring admin.
+Function CheckFile
+  IfFileExists "$1" retry done
+  retry:
+    System::Call 'kernel32::CreateFileW(w r1, i 0x40000000, i 0, p 0, i 3, i 0x80, p 0) p .r0'
+    StrCmp $0 -1 locked
+    System::Call 'kernel32::CloseHandle(p r0)'
+    Goto done
+  locked:
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "No se puede actualizar el juego. Cierra MARTIN EXPRES y pulsa Reintentar. Si sigue ocurriendo, revisa los permisos de la carpeta." /SD IDCANCEL IDRETRY retry
+    SetErrorLevel 2
+    Quit
+  done:
+FunctionEnd
+
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MartinExpres"
 Section "Juego"
   SetShellVarContext current
+  StrCpy $1 "$INSTDIR\MARTIN EXPRES.exe"
+  Call CheckFile
+  StrCpy $1 "$INSTDIR\MARTIN EXPRES.pck"
+  Call CheckFile
   SetOutPath "$INSTDIR"
   File "../builds/Portable/MARTIN EXPRES.exe"
   File "../builds/Portable/MARTIN EXPRES.pck"
@@ -47,7 +66,7 @@ Section "Juego"
   WriteRegStr HKCU "${APPKEY}" "DisplayName" "MARTIN EXPRES"
   WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
   WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\MARTIN EXPRES.exe"
-  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.5.0"
+  WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "0.5.1"
   WriteRegDWORD HKCU "${APPKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
 SectionEnd

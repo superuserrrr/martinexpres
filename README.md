@@ -21,6 +21,8 @@ También puedes [descargar la versión portátil](https://raw.githubusercontent.
 
 Usa **Espacio** para iniciar o pausar, **↑** y **↓** para regular la velocidad, **←** o **→** para cambiar el próximo desvío y **H** para pitar.
 
+Puedes jugar con ratón y teclado en un PC de sobremesa o un portátil. La pantalla táctil es opcional. Pulsa **Tab** en la cochera para abrir **Retos** y elige con las flechas e **Intro**.
+
 ![Tranvía verde en un circuito con desvíos y estaciones](docs/tranvia.png)
 
 ## Abrir el proyecto
