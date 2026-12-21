@@ -1,18 +1,45 @@
 name: Adjuntar descargas verificadas
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Versión pública existente
+        required: true
+        type: choice
+        options: [v0.5.0, v0.5.3]
+        default: v0.5.0
 
 permissions: {}
 
 jobs:
+  probar:
+    if: inputs.version == 'v0.5.0' && github.repository == 'superuserrrr/martinexpres' && github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python -u package/tests/restore_windows.py
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+
   adjuntar:
-    if: github.repository == 'superuserrrr/martinexpres' && github.ref == 'refs/heads/main'
+    needs: probar
+    if: >-
+      !cancelled() && github.repository == 'superuserrrr/martinexpres' &&
+      github.ref == 'refs/heads/main' &&
+      ((inputs.version == 'v0.5.0' && needs.probar.result == 'success') ||
+       (inputs.version == 'v0.5.3' && needs.probar.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
       contents: write
     env:
-      VERSION: v0.5.3
+      VERSION: ${{ inputs.version }}
       ARCHIVOS: b597c484ac6237f4494a6203843477fc9e948c27
       CODIGO: 6c0d4db815d864cca73d105aea25b975d99c053f
       MANIFIESTO: 196e8a354b6f0b0d0d1c30ce4b899df7085117df76ed2ee4e697472fa578612f
@@ -21,10 +48,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "$VERSION" == v0.5.0 ]]; then
+            ARCHIVOS=942827d02b67f8da08671f0b1bfc9695896668d5
+            MANIFIESTO=617f7a65bdaa2a59ecbd1a0e2a2d38f8ea9d3db22e2d04edb5a994575066f69b
+            echo "CODIGO=034b239a716aab74fb1db6ce9556d0ce0b5e6c32" >> "$GITHUB_ENV"
+            archivos=(MARTIN-EXPRES-Instalador.exe MARTIN-EXPRES-Portable.zip)
+          else
+            archivos=(MARTIN-EXPRES-{Instalador-{x64,x86}.exe,Portable-{x64,x86}.zip,Navegador.zip})
+          fi
           base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$ARCHIVOS"
           curl -fsSL --retry 3 "$base/SHA256SUMS.txt" -o SHA256SUMS.txt
           echo "$MANIFIESTO  SHA256SUMS.txt" | sha256sum --check
-          for archivo in MARTIN-EXPRES-{Instalador-{x64,x86}.exe,Portable-{x64,x86}.zip,Navegador.zip}; do
+          for archivo in "${archivos[@]}"; do
             curl -fsSL --retry 3 "$base/$archivo" -o "$archivo"
           done
           sha256sum --check --ignore-missing SHA256SUMS.txt
