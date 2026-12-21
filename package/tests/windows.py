@@ -1,5 +1,6 @@
 """Exercise the public installer on a fresh, disposable GitHub Windows runner."""
 import argparse
+from contextlib import contextmanager
 from hashlib import sha256, sha512
 import os
 from pathlib import Path
@@ -58,6 +59,20 @@ def test_source(arch, work):
         run(*base, "-s", f"res://tests/{suite}.gd")
 
 
+@contextmanager
+def locked(path):
+    import _winapi
+    handle = _winapi.CreateFile(str(path), 0x80000000, 0, 0, 3, 0x80, 0)
+    try:
+        yield
+    finally:
+        _winapi.CloseHandle(handle)
+
+
+def snapshot(paths):
+    return {p: sha256(p.read_bytes()).digest() for p in paths}
+
+
 def test_installer(arch, work):
     sys.path.insert(0, str(ROOT / "package"))
     from packaging import check_pe
@@ -71,26 +86,49 @@ def test_installer(arch, work):
              installer, sha256, INSTALLERS[arch])
     exe, pack, remove = (app / name for name in ("MARTIN EXPRES.exe", "MARTIN EXPRES.pck", "Desinstalar.exe"))
     check_pe(installer, arch, False)
+    if arch == "x64":
+        previous = work / "instalador-0.5.2.exe"
+        download("https://raw.githubusercontent.com/superuserrrr/martinexpres/"
+                 "fe33f0c7d7c0e81e901738b1074a80ce47a663ff/MARTIN-EXPRES-Instalador.exe",
+                 previous, sha256, "0cf71ef4279ba7fb9ca875ad2319d71c6d196f802a7e3c3ea1226c4a776bd2bc")
+        run(previous, "/S")
+        run(exe, "--headless", "--audio-driver", "Dummy", "--quit-after", "15")
+        saves.mkdir(exist_ok=True, parents=True)
+        marker = saves / "anterior.txt"
+        marker.write_text("0.5.2", encoding="ascii")
+        original = snapshot((exe, pack, app / "LEEME.txt", remove, marker, *saves.glob("mis_maquetas.json*")))
+        # A sharing error after replacing the first two files must restore both.
+        with locked(app / "LEEME.txt"):
+            run(installer, "/S", expect=4)
+        if snapshot(original) != original:
+            raise RuntimeError("Falló la recuperación de la versión anterior.")
+        print("Recuperada la versión 0.5.2 tras una actualización interrumpida")
     run(installer, "/S")
+    if arch == "x64":
+        preserved = {f: h for f, h in original.items() if f.parent == saves}
+        if snapshot(preserved) != preserved or snapshot([exe])[exe] == original[exe]:
+            raise RuntimeError("Falló la actualización desde 0.5.2.")
+        print("Actualización desde 0.5.2 correcta")
     for target in (exe, remove):
         check_pe(target, arch, False)
     validate_pack(pack.read_bytes(), False, "")
-    run(exe, "--headless", "--audio-driver", "Dummy", "--quit-after", "15")
+    with subprocess.Popen([exe, "--headless", "--audio-driver", "Dummy", "--quit-after", "320"]) as game:
+        time.sleep(0.65)
+        run(installer, "/S", expect=2)
+        if game.poll() is not None or game.wait(timeout=45) != 0:
+            raise RuntimeError("El juego se cerró durante la prueba del instalador.")
+    print("Actualización bloqueada con el juego abierto")
     saves.mkdir(exist_ok=True, parents=True)
     marker = saves / "prueba de actualización ñ.txt"
     marker.write_text("test", encoding="utf-8")
-    before = {p: sha256(p.read_bytes()).digest() for p in (exe, pack, remove, marker, *saves.glob("mis_maquetas.json*"))}
+    before = snapshot((exe, pack, remove, marker, *saves.glob("mis_maquetas.json*")))
     # The executable is already closed. An exclusive external reader must also stop the update.
-    import _winapi
-    handle = _winapi.CreateFile(str(pack), 0x80000000, 0, 0, 3, 0x80, 0)
-    try:
+    with locked(pack):
         run(installer, "/S", expect=2)
-    finally:
-        _winapi.CloseHandle(handle)
-    if any(sha256(p.read_bytes()).digest() != h for p, h in before.items()):
+    if snapshot(before) != before:
         raise RuntimeError("La actualización bloqueada modificó archivos.")
     run(installer, "/S")
-    if any(sha256(p.read_bytes()).digest() != h for p, h in before.items()):
+    if snapshot(before) != before:
         raise RuntimeError("La reinstalación alteró los datos.")
     run(remove, "/S")
     # NSIS may delegate uninstall to a copy in the temporary directory.
