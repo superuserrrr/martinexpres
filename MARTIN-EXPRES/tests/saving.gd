@@ -63,6 +63,24 @@ func recovery_cases(g) -> bool:
 	g.save_player()
 	return g.layouts==latest and not FileAccess.file_exists(path) and "copia" in g.save_warning
 
+func rotation(store) -> bool:
+	var path=folder.path_join("rotación ñ.json")
+	for i in range(6):
+		if store.write_game(path,{"revision":i,"layouts":[]},true)!=OK: return false
+		if store._read(path).get("revision")!=float(i): return false
+		if i and store._read(path+".bak").get("revision")!=float(i-1): return false
+	# A directory in the way simulates a failed replacement, even as admin.
+	var backup=path+".bak"
+	if DirAccess.remove_absolute(backup)!=OK or DirAccess.make_dir_absolute(backup)!=OK: return false
+	var outcome=store.write_game(path,{"layouts":[]},true)
+	DirAccess.remove_absolute(backup)
+	if outcome==OK or FileAccess.file_exists(path+".new") or store._read(path).get("revision")!=5.0: return false
+	var blocked=folder.path_join("blocked")
+	if DirAccess.make_dir_absolute(blocked)!=OK: return false
+	outcome=store.write_game(blocked,{"layouts":[]},true)
+	DirAccess.remove_absolute(blocked)
+	return outcome!=OK and not FileAccess.file_exists(blocked+".new")
+
 func _init(): call_deferred("test")
 func test():
 	var g=Game.new()
@@ -72,6 +90,11 @@ func test():
 	if DirAccess.make_dir_absolute(folder)!=OK:
 		quit(1)
 		return
+	if not rotation(g.save_store):
+		printerr("Backup rotation or temporary cleanup failed")
+		quit(1)
+		return
+	print("Six repeated saves + two failed replacements OK on ",OS.get_name())
 	g.save_name=folder.path_join("mis_maquetas.json")
 	g.no_save=false
 	g.do_action("slot2")

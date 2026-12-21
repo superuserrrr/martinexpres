@@ -1,15 +1,21 @@
-MARTIN EXPRES  ·  0.5.2
+MARTIN EXPRES  ·  0.5.3
 Trenes de Barcelona y Cornellà
 
-INSTALACIÓN EN WINDOWS DE 64 BITS
-Abre MARTIN-EXPRES-Instalador.exe y sigue los pasos. Usa el acceso
+INSTALACIÓN EN WINDOWS
+Abre el instalador de tu arquitectura y pulsa Instalar. Usa el acceso
 MARTIN EXPRES del escritorio o del menú Inicio para jugar sin Internet.
 Si ya tenías una versión instalada, ciérrala antes de actualizarla.
 Funciona con ratón, panel táctil de portátil o teclado. La pantalla
-táctil es opcional. Se recomienda Windows 10 u 11 de 64 bits en
-un equipo Intel o AMD con el controlador gráfico actualizado.
-Windows puede avisar de que el editor es desconocido porque
-el instalador no lleva firma digital. Comprueba su procedencia.
+táctil es opcional. Elige x64 para Windows 11 o Windows 10 de 64 bits
+en Intel o AMD. Elige x86 para Windows 10 de 32 bits. Comprueba el tipo
+de sistema en Configuración > Sistema > Acerca de.
+La gráfica debe ofrecer OpenGL 3.3 o ser compatible con ANGLE y Direct3D 11.
+SmartScreen puede avisar sobre un archivo nuevo. El Control inteligente
+de aplicaciones de Windows 11 puede impedir que se abra un archivo sin
+firma reconocida. Si lo bloquea, deja las protecciones activadas.
+Comprueba el estado en Seguridad de Windows > Control de aplicaciones
+y navegador. Puedes comparar el resultado de Get-FileHash en PowerShell
+con SHA256SUMS.txt. La coincidencia comprueba el archivo, no al editor.
 
 PULSA JUGAR
 Elige el diésel amarillo con el corazón. Es EL TREN DE PAPÁ.
@@ -41,7 +47,7 @@ salidas. La palanca roja indica qué camino tomará el tren cuando
 venga por la vía que se divide. Tócala antes de iniciar o en marcha.
 Si el tren viene desde uno de los dos ramales, se reincorpora a la vía
 principal. En la maqueta SANTS, prueba a cambiar la primera palanca.
-Por dentro rodearás el taxi. Por fuera llegarás a la escuela.
+El desvío permite elegir la vía interior o seguir hacia la escuela.
 
 PARADAS
 Elige SANTS, CORNELLÀ, ESCOLA SAGRADA FAMÍLIA, CASA AVIS, CASA YAYOS

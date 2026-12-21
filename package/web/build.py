@@ -7,12 +7,15 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import zipfile
 
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1] / 'MARTIN-EXPRES'
+sys.path.insert(0,str(HERE.parent))
+from edition import validate_source, validate_pack
 
 
 def encode(data):
@@ -43,18 +46,13 @@ def local_loader(template):
 
 
 def build(template_path, output, private):
-    music = PROJECT / 'audio/portada.mp3'
-    project = (PROJECT / 'project.godot').read_text(encoding='utf-8')
-    personalized = 'pink_name=' in project
-    if music.exists() != private or personalized != private:
-        raise ValueError('Revisa la edición y la música antes de distribuir')
+    custom_name = validate_source(PROJECT, private)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         pack = Path(tmp).resolve() / 'martin.pck'
         subprocess.run(['godot', '--headless', '--path', str(PROJECT),
                         '--export-pack', 'Web', str(pack)], check=True)
         data = pack.read_bytes()
-    if not data.startswith(b'GDPC') or (b'portada.mp3' in data) != private:
-        raise ValueError('El paquete exportado no corresponde a esta edición')
+    validate_pack(data, private, custom_name)
     page = (HERE / 'player.html').read_text(encoding='utf-8')
     for key, name in [('FONT','Fredoka.ttf'), ('ICON','panot.svg'), ('TRAINS','trenes.png')]:
         page = page.replace('@@'+key+'@@', encode((PROJECT / 'art' / name).read_bytes()))

@@ -684,6 +684,8 @@ func _input(e):
 		elif e.keycode in [KEY_ENTER,KEY_SPACE,KEY_KP_ENTER] and page in [HILL,FUTURE]: release_charge()
 	queue_redraw()
 
+# Called without await by input and window handlers. The tree owns the timer,
+# closing prevents reentry, and a web restart creates a fresh scene.
 func close_game():
 	if closing: return
 	closing=true

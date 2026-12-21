@@ -40,6 +40,8 @@ var turnpos:=INVALID
 var paint_mode:=false
 var painted:={}
 var save_warning:=""
+# draw_route resets this flag every draw. _process uses the previous frame
+# to animate the ends of disconnected rails until the next edit.
 var open_ends:=false
 var save_flash:=0.0
 var patterns:={}

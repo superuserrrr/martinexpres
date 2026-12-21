@@ -152,12 +152,15 @@ async function prepare() {
       input.onchange=async () => {
         const file=input.files[0];
         if (!file) return;
+        // Don't hold a second copy in the file input during decoding.
+        input.value='';
         const ext=file.name.split('.').pop().toLowerCase();
         if (!['wav','ogg','mp3'].includes(ext)) return callback('');
         try {
           const content=await file.arrayBuffer();
           engine.copyToFS('/tmp/portada.'+ext,content);
         } catch { callback(''); return; }
+        input.onchange=null;
         callback(ext);
       };
       input.click();

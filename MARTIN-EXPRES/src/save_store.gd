@@ -86,13 +86,19 @@ func write_game(path:String,data:Dictionary,edited:bool) -> Error:
 	file.flush()
 	var ok=written and file.get_error()==OK and file.get_length()==bytes.size()
 	file.close()
-	if not ok: return ERR_FILE_CANT_WRITE
+	if not ok:
+		DirAccess.remove_absolute(temp)
+		return ERR_FILE_CANT_WRITE
 	# In recovery the primary is already archived. Keep the last good .bak.
 	var rotate=not recovering and FileAccess.file_exists(path)
-	if rotate and DirAccess.rename_absolute(path,path+".bak")!=OK: return ERR_FILE_CANT_WRITE
+	if rotate and DirAccess.rename_absolute(path,path+".bak")!=OK:
+		DirAccess.remove_absolute(temp)
+		return ERR_FILE_CANT_WRITE
 	var result=DirAccess.rename_absolute(temp,path)
 	if result!=OK:
-		if rotate and not FileAccess.file_exists(path): DirAccess.copy_absolute(path+".bak",path)
+		if rotate and not FileAccess.file_exists(path):
+			DirAccess.copy_absolute(path+".bak",path)
+		DirAccess.remove_absolute(temp)
 		return result
 	recovering=false
 	notice=""
