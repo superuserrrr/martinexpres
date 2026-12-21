@@ -1,4 +1,4 @@
-MARTIN EXPRES  ·  0.5.3
+MARTIN EXPRES  ·  0.6.0
 Trenes de Barcelona y Cornellà
 
 INSTALACIÓN EN WINDOWS
@@ -28,6 +28,22 @@ Cornellà y prueba su campana. La maqueta es de fantasía.
 En la última fila de MI COCHERA encontrarás la locomotora rosa.
 Pulsa INICIAR para ver cómo salen corazones de vapor de la chimenea.
 Pulsa PITAR para escuchar su silbato de dos notas.
+
+VAPOR DEL MUNDO Y TREN DE LA MINA
+Elige la favorita de Martín, la pequeña Darjeeling B de la India,
+la Mataró, la Mallard británica, la D51 de Japón o la enorme Big Boy
+de Estados Unidos. El tren amarillo de la mina tiene tres vagonetas.
+Pulsa el silbato amarillo de la cochera o H para escuchar el tren.
+Los sonidos son recreaciones de juguete. Al bajar desde la velocidad
+máxima en marcha, oirás un breve frenazo.
+
+VAGONES
+Pulsa VAGONES y elige pasajeros, carbón, puerto, mercancías, troncos
+o cisterna. Pon hasta ocho en las rectas y curvas de la maqueta.
+Pon uno encima de la máquina para que salga enganchado. Los demás
+se unirán al pasar. Si hay vagones, estos sustituyen a la carga
+habitual. Al volver al taller, todos vuelven a su sitio.
+La goma retira primero el vagón y deja la vía y la parada.
 
 MI MAQUETA
 El tablero tiene 18 columnas y 9 filas.
@@ -91,8 +107,8 @@ el botón izquierdo. El botón derecho gira la pieza bajo el puntero.
 En MI COCHERA pulsa Tab para abrir RETOS, usa las flechas y pulsa Intro.
 Espacio para entrar, elegir, arrancar o pausar. Flechas para elegir
 un tren, una parada o un desvío. Confirma la elección con Intro.
-En el taller usa Tab para elegir pieza o pulsa 3 para los desvíos y
-6 para las paradas. Usa flechas para moverte, Intro para colocar,
+En el taller usa Tab para elegir pieza o pulsa 3 para los desvíos,
+6 para las paradas y 9 para los vagones. Usa flechas para moverte, Intro para colocar,
 R para girar, H sobre un desvío para mover la palanca y Supr para quitar.
 En marcha, arriba y abajo cambian la velocidad. Izquierda o derecha
 cambian el desvío siguiente. H hace sonar el claxon.
@@ -104,7 +120,9 @@ En la versión portátil extrae primero el ZIP completo. Mantén juntos
 MARTIN EXPRES.exe y MARTIN EXPRES.pck. Abre el .exe.
 El instalador crea accesos en el escritorio y el menú Inicio del usuario.
 Las maquetas se guardan en %APPDATA%\Godot\app_userdata\MARTIN EXPRES
-y se conservan al desinstalar. No se necesita conexión.
+y se conservan al desinstalar. La 0.6 importa las maquetas anteriores
+al empezar y guarda los cambios en mis_maquetas_06.json por separado.
+No se necesita conexión.
 Si se daña una maqueta, se conservan las que están bien. El juego
 avisa si recupera una mesa de la copia o si usa su modelo inicial.
 El archivo afectado se conserva con el sufijo .dañado y la fecha.

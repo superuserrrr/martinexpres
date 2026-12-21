@@ -8,7 +8,7 @@ Juego 2D local para Windows de 32 y 64 bits. La carpeta `MARTIN-EXPRES` contiene
 - `src/ui.gd`, `src/table.gd` y `src/screens.gd` dibujan las pantallas con las piezas de los atlas de `art`.
 - `src/game.gd` coordina entrada de ratón, táctil y teclado, estados, sonidos, guardado y retos.
 - `src/sounds.gd` carga sonidos y voz de `audio`. El diésel usa `gas.wav` al elegirlo y `diesel.wav` al arrancar. Sus vagones proceden de `puerto.png`.
-- Los tres tableros se guardan en `user://mis_maquetas.json`. El respaldo se llama `mis_maquetas.json.bak`. Las pruebas de persistencia emplean un archivo distinto.
+- Los tres tableros se guardan en `user://mis_maquetas_06.json`. El respaldo se llama `mis_maquetas_06.json.bak`. Las pruebas de persistencia emplean un archivo distinto.
 
 ## Compilar Windows
 
@@ -16,10 +16,10 @@ Desde la raíz del repositorio instala Python 3.10 o posterior, Godot 4.7.2 esta
 
 ```powershell
 py -3 -m unittest discover -s package/tests -v
-.\package\publicar.ps1 -Arch both -Salida builds\public-0.5.3
+.\package\publicar.ps1 -Arch both -Salida builds\public-0.6.0
 ```
 
-En Linux, usa `bash package/prepare.sh --arch both --output builds/public-0.5.3`. En cualquier plataforma, el programa que orquesta la publicación es `package/release.py`. Se puede elegir `x64`, `x86` o `both`. Usa un directorio de salida nuevo para conservar las compilaciones anteriores.
+En Linux, usa `bash package/prepare.sh --arch both --output builds/public-0.6.0`. En cualquier plataforma, el programa que orquesta la publicación es `package/release.py`. Se puede elegir `x64`, `x86` o `both`. Usa un directorio de salida nuevo para conservar las compilaciones anteriores.
 
 El programa importa el proyecto, ejecuta las cinco pruebas de Godot y exporta los perfiles **Windows Desktop** (x64) y **Windows x86** (32 bits). Comprueba versión, icono, arquitectura PE y edición antes de invocar NSIS. Después compara el contenido de cada ZIP con los archivos del instalador en la carpeta de preparación y genera `SHA256SUMS.txt`. Los portátiles incluyen el ejecutable, el PCK, la guía y las licencias. Mantén juntos el EXE y el PCK.
 
@@ -33,13 +33,13 @@ Son ajustes distintos. El [exportador de Godot](https://github.com/godotengine/g
 
 ### Firma de código
 
-Los archivos publicados en 0.5.3 carecen de firma. Para generar una versión con firma Authenticode en Windows instala SignTool del SDK, ponlo en el PATH o define `MARTIN_SIGNTOOL`. Asigna a `MARTIN_TIMESTAMP_URL` el servicio RFC 3161 del proveedor. Configura **un solo** proveedor de firma de confianza pública.
+Los archivos publicados en 0.6.0 carecen de firma. Para generar una versión con firma Authenticode en Windows instala SignTool del SDK, ponlo en el PATH o define `MARTIN_SIGNTOOL`. Asigna a `MARTIN_TIMESTAMP_URL` el servicio RFC 3161 del proveedor. Configura **un solo** proveedor de firma de confianza pública.
 
 - Para un certificado de firma de código en el almacén personal, usa `MARTIN_CERT_SHA1` con su huella de 40 caracteres hexadecimales. La huella identifica el certificado. El resumen de firma y el sello de tiempo usan SHA-256.
 - Para [Azure Artifact Signing](https://learn.microsoft.com/azure/artifact-signing/how-to-signing-integrations), autentica al publicador con permisos sobre el perfil. Define `MARTIN_SIGN_DLIB` con la ruta absoluta de `Azure.CodeSigning.Dlib.dll` de la misma arquitectura que SignTool y `MARTIN_SIGN_METADATA` con la ruta absoluta al JSON que contiene `Endpoint`, `CodeSigningAccountName` y `CertificateProfileName`. Mantén credenciales y metadatos fuera de Git.
 
 ```powershell
-.\package\publicar.ps1 -Arch both -Firmar -Salida builds\firmado-0.5.3
+.\package\publicar.ps1 -Arch both -Firmar -Salida builds\firmado-0.6.0
 ```
 
 El modo firmado exige las credenciales configuradas antes de exportar. Omite el cambio manual de la suma PE. NSIS invoca el mismo Python de la compilación para firmar una vez cada archivo en orden, primero el juego, después el desinstalador y finalmente el instalador. Cada firma pasa por `signtool verify /pa /all /tw`. Si una firma, su verificación o el empaquetado fallan, se cancela la publicación. El ZIP lleva el juego ya firmado y tiene su propia suma SHA-256.
@@ -73,17 +73,25 @@ Tras importar el proyecto con Godot, ejecuta desde la raíz un comando por prueb
 
 ```sh
 godot --headless --path MARTIN-EXPRES --import
-for suite in rails saving intro animation check; do
+for suite in rails saving intro animation check world; do
     godot --headless --path MARTIN-EXPRES -s res://tests/$suite.gd || exit 1
 done
 python3 -m unittest discover -s package/tests -v
 ```
 
-Para capturar imágenes del banco de pruebas, define `MARTIN_CAPTURE` con la ruta de una carpeta existente y ejecuta la prueba `check` con pantalla. El guion `package/tests/windows.py` requiere una máquina temporal de GitHub Actions. Descarga el editor de la arquitectura elegida y el instalador público de 0.5.3 con hashes fijos. Comprueba las pruebas de Godot, la instalación, el arranque, el bloqueo del PCK durante una actualización y la desinstalación. Los procesos x86 en Windows Server x64 usan WOW64. Sigue pendiente la matriz de equipos físicos, incluido Windows 10 de 32 bits.
+Para capturar imágenes del banco de pruebas, define `MARTIN_CAPTURE` con la ruta de una carpeta existente y ejecuta la prueba `check` con pantalla. El guion `package/tests/windows.py` requiere una máquina temporal de GitHub Actions. Descarga el editor de la arquitectura elegida y el instalador público de 0.6.0 con hashes fijos. Comprueba las pruebas de Godot, la instalación, el arranque, el bloqueo del PCK durante una actualización y la desinstalación. Los procesos x86 en Windows Server x64 usan WOW64. Sigue pendiente la matriz de equipos físicos, incluido Windows 10 de 32 bits.
+
+## Novedades de la versión 0.6
+
+La cochera ofrece seis locomotoras en **Vapor del mundo**, el tren de la mina y tres modelos eléctricos. Los quince vehículos tienen sonidos propios. Pulsa **H** para probarlos. Las máquinas se inspiran en trenes reales con tamaños adaptados a la maqueta. Los sonidos son recreaciones sintéticas.
+
+En el taller, **9** abre la bandeja de seis vagones. La capa `wagons` admite ocho por mesa. El recorrido recoge los vagones de su propia copia y los añade a la cola en orden de paso. Al retirar uno con la goma, la vía y la parada se conservan. La primera partida importa `mis_maquetas.json` de la serie 0.5 sin modificarlo.
+
+La prueba `world` cubre selección, arrastre, teclado, enganche, guardado y sonido. Para obtener capturas durante la prueba con pantalla, indica una carpeta existente en `WORLD_CAPTURE`.
 
 ## Novedades de la versión 0.5
 
-La séptima fila de la cochera permite elegir la locomotora rosa. Tiene ténder, coche de pasajeros, silbato y corazones de vapor. La selección queda guardada junto a las maquetas. El botón **Retos** está en la parte superior de la cochera.
+La última fila de la cochera permite elegir la locomotora rosa. Tiene ténder, coche de pasajeros, silbato y corazones de vapor. La selección queda guardada junto a las maquetas. El botón **Retos** está en la parte superior de la cochera.
 
 ## Novedades de la versión 0.4
 

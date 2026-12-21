@@ -13,10 +13,14 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-DOWNLOADS = "b597c484ac6237f4494a6203843477fc9e948c27"
+DOWNLOADS = "fae0b0577822ca3949166cc0b34877163bd36e5b/v0.6.0"
 INSTALLERS = {
-    "x64": "6126b5f3b2965abb2702356b3e504b137dedb0856306e4e3b9665ee0ff9d231d",
-    "x86": "414080cb01aa15a9a16f71f9ead117d838b5c464a1b9735a7fcd2b9fe663a723",
+    "x64": "ed05469dc8ffc2188c284a39b712785b663973e8a2df071e7ed58189fc8bdd4f",
+    "x86": "e0c76dfcf9cdbd71a5aa3dfced14b8e3a1bd5d0c19e0ecf851503a9c01880ed3"
+}
+PORTABLE = {
+    "x64": "5765d71efcabd58f3989ac941d50fd354782fc0f20843e44a62ca35ca05329d1",
+    "x86": "21768ee5e8d3db30902c1fe00e79b5b292a254395b13795f825063654560fc0e"
 }
 EDITORS = {
     "x64": ("64", "83decd58fdf67b9d657958a1ae6bf1929c20785315a81effe245874cdc57acb709bf868e00778a96984338c1b29dafdb453c6847747694621c6ecf5da2259993"),
@@ -55,7 +59,7 @@ def test_source(arch, work):
     editor = next(work.rglob("*_console.exe"))
     base = [editor, "--headless", "--path", ROOT / "MARTIN-EXPRES"]
     run(*base, "--import")
-    for suite in ("rails", "saving", "intro", "animation", "check"):
+    for suite in ("rails", "saving", "intro", "animation", "check", "world"):
         run(*base, "-s", f"res://tests/{suite}.gd")
 
 
@@ -79,7 +83,7 @@ def test_installer(arch, work):
     from edition import validate_pack
     app = Path(os.environ["LOCALAPPDATA"]) / "Programs" / "MartinExpres"
     saves = Path(os.environ["APPDATA"]) / "Godot/app_userdata/MARTIN EXPRES"
-    if app.exists() or (saves / "mis_maquetas.json").exists():
+    if app.exists() or any(saves.glob("mis_maquetas*.json*")):
         raise RuntimeError("La prueba requiere un perfil de Windows sin instalaciones previas.")
     installer = work / f"MARTIN-EXPRES-Instalador-{arch}.exe"
     download(f"https://raw.githubusercontent.com/superuserrrr/martinexpres/{DOWNLOADS}/{installer.name}",
@@ -87,41 +91,58 @@ def test_installer(arch, work):
     exe, pack, remove = (app / name for name in ("MARTIN EXPRES.exe", "MARTIN EXPRES.pck", "Desinstalar.exe"))
     check_pe(installer, arch, False)
     if arch == "x64":
-        previous = work / "instalador-0.5.2.exe"
+        previous = work / "instalador-0.5.0.exe"
         download("https://raw.githubusercontent.com/superuserrrr/martinexpres/"
-                 "fe33f0c7d7c0e81e901738b1074a80ce47a663ff/MARTIN-EXPRES-Instalador.exe",
-                 previous, sha256, "0cf71ef4279ba7fb9ca875ad2319d71c6d196f802a7e3c3ea1226c4a776bd2bc")
+                 "942827d02b67f8da08671f0b1bfc9695896668d5/MARTIN-EXPRES-Instalador.exe",
+                 previous, sha256, "5377276379796207fe07485af4cc5b69e3c13c8934ea31a69c19397f4365aefa")
         run(previous, "/S")
         run(exe, "--headless", "--audio-driver", "Dummy", "--quit-after", "15")
         saves.mkdir(exist_ok=True, parents=True)
+        # A previous installation can have user data even if the old title screen never saved.
+        legacy = saves / "mis_maquetas.json"
+        if not legacy.exists():
+            table = '{"start":[1,1,0],"cells":[[1,1,0,0,0]],"stops":[]}'
+            legacy.write_text('{"version":4,"train":1,"layouts":[' + ",".join([table]*3) + ']}', encoding="utf-8")
         marker = saves / "anterior.txt"
-        marker.write_text("0.5.2", encoding="ascii")
-        original = snapshot((exe, pack, app / "LEEME.txt", remove, marker, *saves.glob("mis_maquetas.json*")))
+        marker.write_text("0.5.0", encoding="ascii")
+        original = snapshot((exe, pack, app / "LEEME.txt", remove, marker, *saves.glob("mis_maquetas*.json*")))
         # A sharing error after replacing the first two files must restore both.
         with locked(app / "LEEME.txt"):
             run(installer, "/S", expect=4)
         if snapshot(original) != original:
             raise RuntimeError("Falló la recuperación de la versión anterior.")
-        print("Recuperada la versión 0.5.2 tras una actualización interrumpida")
+        print("Recuperada la versión 0.5.0 tras una actualización interrumpida")
     run(installer, "/S")
     if arch == "x64":
         preserved = {f: h for f, h in original.items() if f.parent == saves}
         if snapshot(preserved) != preserved or snapshot([exe])[exe] == original[exe]:
-            raise RuntimeError("Falló la actualización desde 0.5.2.")
-        print("Actualización desde 0.5.2 correcta")
+            raise RuntimeError("Falló la actualización desde 0.5.0.")
+        print("Actualización desde 0.5.0 correcta")
     for target in (exe, remove):
         check_pe(target, arch, False)
     validate_pack(pack.read_bytes(), False, "")
+    portable = work / f"MARTIN-EXPRES-Portable-{arch}.zip"
+    download(f"https://raw.githubusercontent.com/superuserrrr/martinexpres/{DOWNLOADS}/{portable.name}",
+             portable, sha256, PORTABLE[arch])
+    with ZipFile(portable) as archive:
+        for name in archive.namelist():
+            if archive.read(name) != (app / name.removeprefix("MARTIN EXPRES/")).read_bytes():
+                raise RuntimeError(f"No coincide el archivo portátil {name}")
+    if "0.6.0" not in (app / "LEEME.txt").read_text(encoding="utf-8").splitlines()[0]:
+        raise RuntimeError("Versión incorrecta")
+    print("Contenido del ZIP e instalación de la versión 0.6.0 verificados")
     with subprocess.Popen([exe, "--headless", "--audio-driver", "Dummy", "--quit-after", "320"]) as game:
         time.sleep(0.65)
         run(installer, "/S", expect=2)
         if game.poll() is not None or game.wait(timeout=45) != 0:
             raise RuntimeError("El juego se cerró durante la prueba del instalador.")
+    if arch == "x64" and snapshot(preserved) != preserved:
+        raise RuntimeError("El arranque modificó los datos de la versión anterior")
     print("Actualización bloqueada con el juego abierto")
     saves.mkdir(exist_ok=True, parents=True)
     marker = saves / "prueba de actualización ñ.txt"
     marker.write_text("test", encoding="utf-8")
-    before = snapshot((exe, pack, remove, marker, *saves.glob("mis_maquetas.json*")))
+    before = snapshot((exe, pack, remove, marker, *saves.glob("mis_maquetas*.json*")))
     # The executable is already closed. An exclusive external reader must also stop the update.
     with locked(pack):
         run(installer, "/S", expect=2)

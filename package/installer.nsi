@@ -10,7 +10,7 @@
 Unicode True
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
-!define VERSION "0.5.3"
+!define VERSION "0.6.0"
 !define BUILD "0"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MartinExpres"
 !ifndef BUILD_DIR

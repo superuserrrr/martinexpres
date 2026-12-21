@@ -83,15 +83,16 @@ def main():
         raise ValueError("La carpeta de salida ya existe. Usa --output con una ruta nueva.")
     output.parent.mkdir(exist_ok=True, parents=True)
     godot("--import")
-    for suite in ("rails","saving","intro","animation","check"):
+    for suite in ("rails","saving","intro","animation","check","world"):
         godot("-s", f"res://tests/{suite}.gd")
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp)
         result = stage / "release"
         result.mkdir()
         for arch in PRESETS if args.arch=="both" else (args.arch,):
-            for file in package(stage / arch, arch, args.private, args.signed):
-                file.replace(result / file.name)
+            with tempfile.TemporaryDirectory(dir=stage) as workspace:
+                for file in package(Path(workspace), arch, args.private, args.signed):
+                    file.replace(result / file.name)
         sums = "".join(f"{digest(p)}  {p.name}\n" for p in sorted(result.iterdir()))
         (result / "SHA256SUMS.txt").write_text(sums, encoding="ascii", newline="\n")
         result.rename(output)

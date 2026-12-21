@@ -4,6 +4,13 @@ const Sound = preload("res://src/sounds.gd")
 const TRAINS = preload("res://art/trenes.png")
 const TRAM = 5
 const ROSE = 6
+const MINE = 7
+const WORLD = preload("res://art/mundo.png")
+const STEAM_NAMES=["EL TREN FAVORITO DE MARTÍN","DARJEELING B","MATARÓ","MALLARD","D51","BIG BOY"]
+const PLACES=["BARCELONA","INDIA","ESPAÑA","REINO UNIDO","JAPÓN","ESTADOS UNIDOS"]
+const STEAM_WIDTH=[98,71,91,117,112,140]
+const FLUES=[Vector2(28,-21),Vector2(21,-24),Vector2(32,-26),Vector2(40,-21),Vector2(34,-24),Vector2(42,-21)]
+const WAGON_NAMES=["PASAJEROS","CARBÓN","PUERTO","MERCANCÍAS","TRONCOS","CISTERNA"]
 const PINK = preload("res://art/rosa.png")
 const PINK_ENGINE = Rect2(11,128,647,385)
 const PINK_TENDER = Rect2(686,171,550,334)
@@ -30,10 +37,13 @@ const GREEN = Color("20a626")
 const RED = Color("ec4929")
 const BLUE = Color("009cce")
 const SHADOW = Color(0.10,0.12,0.08,0.24)
-const NAMES = ["EL TREN FAVORITO DE MARTÍN","EL TREN DE PAPÁ","ELÉCTRICO","MAGLEV","HYPERLOOP","TRANVÍA","TREN ESPECIAL ROSA"]
+const NAMES = ["EL TREN FAVORITO DE MARTÍN","EL TREN DE PAPÁ","ELÉCTRICO","MAGLEV","HYPERLOOP","TRANVÍA","TREN ESPECIAL ROSA","TREN DE LA MINA"]
 const ELECTRICS = ["AVE","IRYO","RODALIES"]
 const STOPS = ["SANTS","CORNELLÀ","ESCOLA SAGRADA FAMÍLIA","CASA AVIS","CASA YAYOS","CASA PRIMA"]
-const PICK_VOICE = {"electricos":["ave","iryo","rodalies"],"paradas":["nom_sa","nom_co","nom_es","nom_av","nom_ya","nom_pr"],"vias":["izquierda","derecha"]}
+const PICK_VOICE = {
+	"vapor":["martin","india","mataro","mallard","d51","bigboy"],
+	"vagones":["viajeros","carbon","puerto_carga","carga","troncos","cisterna"],
+	"electricos":["ave","iryo","rodalies"],"paradas":["nom_sa","nom_co","nom_es","nom_av","nom_ya","nom_pr"],"vias":["izquierda","derecha"]}
 const FAST_LOCO = [Rect2(18,132,750,345),Rect2(18,572,750,345)]
 const FAST_CAR = [Rect2(777,193,745,284),Rect2(777,633,745,284)]
 const TOWER = Rect2(176,10,277,622)
@@ -52,6 +62,8 @@ var held := ""
 var age := 0.0
 var train := 1
 var pink_name:String=ProjectSettings.get_setting("trains/pink_name",NAMES[ROSE])
+var steam := 0
+var wagon_kind := 0
 var electric := 0
 var stop_kind := Rail.Stop.SANTS
 var point_hand := 0
@@ -221,7 +233,32 @@ func station_sprite(id:int,at:Vector2,w:float):
 		sprite(LOCAL,HOMES[id-Rail.Stop.AVIS],at,w*.76)
 	else: sprite(ITEMS if id==Rail.Stop.SANTS else CORNELLA,STATIONS[id],at,w)
 
+# Atlas cells are 360 x 140 design units with artwork rendered at 3x.
+func world_rect(id:int) -> Rect2:
+	var width=[170,214,276,264,333,180,211,163,213,201,211,203][id]
+	var top=[4,0,9,6,12,5,12,7,18,9,9,6][id]
+	return Rect2(3*(8+360*(id%2)),3*(2+top+140*floori(id/2.0)),3*(width+4),3*(134-top))
+
+func wagon(kind:int,at:Vector2,width:float,angle:=0.0,alpha:=1.0):
+	sprite(WORLD,world_rect(6+kind),at,width,angle,false,alpha)
+
+func loco_width() -> float:
+	if train==0: return STEAM_WIDTH[steam]
+	if train==MINE: return 78
+	if train==TRAM: return 87
+	return 106 if train in [3,4] else 98
+
+func steam_vehicle(model:int,at:Vector2,width:float):
+	if model==0: sprite(TRAINS,ENGINE[0],at,width)
+	else: sprite(WORLD,world_rect(model-1),at,width)
+
+func whistle(n:int,model:=-1) -> String:
+	if n==0: return Sound.WHISTLES[steam if model<0 else model]
+	if n==2: return Sound.ELECTRIC_HORNS[electric if model<0 else model]
+	return "horn"+str(n)
+
 func engine_name() -> String:
+	if train==0: return STEAM_NAMES[steam]
 	if train==ROSE: return pink_name
 	return ELECTRICS[electric] if train==2 else NAMES[train]
 
@@ -233,9 +270,12 @@ func steam_heart(at:Vector2,width:float,alpha:=1.0,tilt:=0.0):
 	sprite(PINK,VAPOR_HEART,at,width,tilt,false,alpha)
 
 func engine_voice(n:int) -> String:
+	if n==0: return PICK_VOICE.vapor[steam]
 	return PICK_VOICE.electricos[electric] if n==2 else Sound.NAMES[n]
 
 func engine_source(n:int) -> Rect2:
+	if n==0 and steam>0: return world_rect(steam-1)
+	if n==MINE: return world_rect(5)
 	if n==ROSE: return PINK_ENGINE
 	if n==TRAM: return TRAM_CAB
 	return FAST_LOCO[electric] if n==2 and electric<2 else ENGINE[n]
@@ -247,7 +287,13 @@ func electric_vehicle(model:int,at:Vector2,w:float,coach:=false,ang:=0.0,flip:=f
 		sprite(FAST,FAST_CAR[model] if coach else FAST_LOCO[model],at,w,ang,flip)
 
 func vehicle(n:int,at:Vector2,w:float,i:=0,ang:=0.0,flip:=false):
-	if n==ROSE:
+	if n==MINE:
+		if i==0: sprite(WORLD,world_rect(5),at,w,ang,flip)
+		else: wagon(Rail.Wagon.COAL,at,w,ang)
+	elif n==0 and steam>0:
+		if i==0: sprite(WORLD,world_rect(steam-1),at,w,ang,flip)
+		else: wagon(Rail.Wagon.COAL if steam>=4 else Rail.Wagon.PASSENGERS,at,w,ang)
+	elif n==ROSE:
 		sprite(PINK,PINK_ENGINE if i==0 else PINK_TENDER if i==1 else PINK_CAR,at,w,ang,flip)
 	elif n==TRAM:
 		if i==1:

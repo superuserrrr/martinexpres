@@ -6,7 +6,7 @@ on:
         description: Versión pública existente
         required: true
         type: choice
-        options: [v0.5.0, v0.5.3]
+        options: [v0.5.0, v0.5.3, v0.6.0]
         default: v0.5.0
 
 permissions: {}
@@ -33,7 +33,7 @@ jobs:
       !cancelled() && github.repository == 'superuserrrr/martinexpres' &&
       github.ref == 'refs/heads/main' &&
       ((inputs.version == 'v0.5.0' && needs.probar.result == 'success') ||
-       (inputs.version == 'v0.5.3' && needs.probar.result == 'skipped'))
+       ((inputs.version == 'v0.5.3' || inputs.version == 'v0.6.0') && needs.probar.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -53,6 +53,11 @@ jobs:
             MANIFIESTO=617f7a65bdaa2a59ecbd1a0e2a2d38f8ea9d3db22e2d04edb5a994575066f69b
             echo "CODIGO=034b239a716aab74fb1db6ce9556d0ce0b5e6c32" >> "$GITHUB_ENV"
             archivos=(MARTIN-EXPRES-Instalador.exe MARTIN-EXPRES-Portable.zip)
+          elif [[ "$VERSION" == v0.6.0 ]]; then
+            ARCHIVOS=fae0b0577822ca3949166cc0b34877163bd36e5b/v0.6.0
+            MANIFIESTO=87a8a10c6f5815181b8fee2c7bed78186f59e3048e77b220de5cb9b879490a2b
+            echo "CODIGO=$GITHUB_SHA" >> "$GITHUB_ENV"
+            archivos=(MARTIN-EXPRES-{Instalador-{x64,x86}.exe,Portable-{x64,x86}.zip})
           else
             archivos=(MARTIN-EXPRES-{Instalador-{x64,x86}.exe,Portable-{x64,x86}.zip,Navegador.zip})
           fi

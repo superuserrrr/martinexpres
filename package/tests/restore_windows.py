@@ -7,8 +7,13 @@ import tempfile
 import time
 from zipfile import ZipFile
 
-from windows import download, run, snapshot, sha256, DOWNLOADS, INSTALLERS
+from windows import download, run, snapshot, sha256
 
+DOWNLOADS = "b597c484ac6237f4494a6203843477fc9e948c27"
+INSTALLERS = {
+    "x64": "6126b5f3b2965abb2702356b3e504b137dedb0856306e4e3b9665ee0ff9d231d",
+    "x86": "414080cb01aa15a9a16f71f9ead117d838b5c464a1b9735a7fcd2b9fe663a723",
+}
 SOURCE = "https://raw.githubusercontent.com/superuserrrr/martinexpres/"
 ORIGINAL = "942827d02b67f8da08671f0b1bfc9695896668d5"
 SETUP = "5377276379796207fe07485af4cc5b69e3c13c8934ea31a69c19397f4365aefa"

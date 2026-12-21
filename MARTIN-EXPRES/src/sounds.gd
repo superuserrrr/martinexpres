@@ -1,7 +1,12 @@
 extends Node
-const NAMES = ["martin","diesel","electric","maglev","hyper","tranvia","rosa"]
+const NAMES = ["martin","diesel","electric","maglev","hyper","tranvia","rosa","mina"]
 const ARRIVAL = ["sants","cornella","escuela","avis","yayos","prima"]
 const NEW_CLIPS = ["martin","tope","cornella","escuela","paradas","electricos","ave","iryo","rodalies","miranda","izquierda","derecha","vias","nom_co","nom_es","nom_sa","basilica","tranvia","horn5","biela0","biela1","tunel","cumbre","avis","yayos","prima","nom_av","nom_ya","nom_pr","camino2","camino3","rosa","horn6"]
+const WHISTLES=["horn0","horn_india","horn_mataro","horn_mallard","horn_d51","horn_big"]
+const ELECTRIC_HORNS=["horn_ave","horn_iryo","horn2"]
+const WORLD_CLIPS=["vapor","india","mataro","mallard","d51","bigboy","mina","vagones","viajeros","carbon","puerto_carga","carga","troncos","cisterna","ponvia","freno","horn7"]
+var horn := AudioStreamPlayer.new()
+var brake := AudioStreamPlayer.new()
 var voice := AudioStreamPlayer.new()
 var intro := AudioStreamPlayer.new()
 const FORMATS=["mp3","ogg","wav"]
@@ -20,6 +25,8 @@ func _exit_tree():
 
 func _ready():
 	add_child(voice)
+	add_child(horn)
+	add_child(brake)
 	# Don't expand a long MP3 into one large Web Audio sample on the title screen.
 	if OS.has_feature("web"): intro.playback_type=AudioServer.PLAYBACK_TYPE_STREAM
 	add_child(intro)
@@ -28,7 +35,7 @@ func _ready():
 		var s=AudioStreamPlayer.new()
 		add_child(s)
 		channels.append(s)
-	for id in NEW_CLIPS + ["luz","gas","camino","presiona","click","chuff","dieselmotor","wood","bounce","klink","puff","reward","jingle","horn0","horn1","horn2","horn3","horn4","steam","diesel","electric","maglev","hyper","sants","ready","repair","fuerza","taller","garage","bravo","tibidabo","inicio","puerto","tren"]:
+	for id in WORLD_CLIPS + WHISTLES.slice(1) + ELECTRIC_HORNS.slice(0,2) + NEW_CLIPS + ["luz","gas","camino","presiona","click","chuff","dieselmotor","wood","bounce","klink","puff","reward","jingle","horn0","horn1","horn2","horn3","horn4","steam","diesel","electric","maglev","hyper","sants","ready","repair","fuerza","taller","garage","bravo","tibidabo","inicio","puerto","tren"]:
 		clips[id]=load("res://audio/"+id+".wav")
 
 func say(id):
@@ -45,7 +52,22 @@ func fx(id,db=-10.0,pitch=1.0):
 	s.volume_db=db
 	s.play()
 
+# A second button press restarts a single whistle instead of layering loud sounds.
+func honk(id:String,db:float=-5):
+	if muted: return
+	horn.stream=clips[id]
+	horn.volume_db=db
+	horn.play()
+
+func brake_from_top():
+	if muted: return
+	brake.stream=clips.freno
+	brake.volume_db=-9
+	brake.play()
+
 func silence():
+	horn.stop()
+	brake.stop()
 	intro.stop()
 	voice.stop()
 	for s in channels: s.stop()

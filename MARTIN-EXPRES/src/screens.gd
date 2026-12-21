@@ -49,60 +49,109 @@ func depot():
 	plaque(Rect2(520,14,560,91),"MI COCHERA",50)
 	btn("challenges",Rect2(1114,16,334,86),"RETOS",GOLD,"star",37)
 	btn("sound",Rect2(1480,18,90,84),"",CREAM,"silent" if muted else "sound")
-	var descriptions=["VAPOR  ·  CARBÓN Y AGUA","DIÉSEL  ·  GASOIL","AVE  ·  IRYO  ·  RODALIES","LEVITACIÓN MAGNÉTICA","CÁPSULA EN UN TUBO","TRAMBAIX  ·  CORNELLÀ","CORAZONES DE VAPOR"]
+	var descriptions=["6 MÁQUINAS","DIÉSEL  ·  GASOIL","AVE  ·  IRYO  ·  RODALIES","LEVITACIÓN MAGNÉTICA","CÁPSULA EN UN TUBO","TRAMBAIX  ·  CORNELLÀ","CORAZONES DE VAPOR","VAGONETAS DE CARBÓN"]
 	for i in NAMES.size():
-		var y=172+i*124
-		var rect=Rect2(131,y-58,1338,116)
+		var rect=Rect2(44+(i%2)*765,124+floori(i/2.0)*214,746,196)
 		var focus=depot_choice==i or hot=="train"+str(i)
-		register("train"+str(i),rect)
-		box(Rect2(rect.position+Vector2(0,6),rect.size),SHADOW,36)
-		var tone=Color("fff1a4") if focus else Color("fff3d4")
-		if i==ROSE: tone=Color("ffcee1") if focus else Color("ffe6ef")
-		box(rect,tone,36,GOLD if focus else RASPBERRY if i==ROSE else TEAL,5)
-		box(rect.grow(-9),Color.TRANSPARENT,28,Color("ebbf70"),2)
-		if i==1: icon("heart",Vector2(187,y-10),37,RED)
-		if i==0:
-			icon("star",Vector2(187,y-13),38,Color("ffa309"))
-			label("EL TREN FAVORITO",Vector2(377,y-35),31,TEAL,332)
-			label("DE MARTÍN",Vector2(377,y-3),34,TEAL,332)
-		elif i==ROSE:
-			icon("heart",Vector2(187,y-13),38,RASPBERRY)
-			label("TREN ESPECIAL",Vector2(377,y-34),30,RASPBERRY,332)
-			label(pink_name.trim_prefix("TREN ESPECIAL "),Vector2(377,y-2),34,RASPBERRY,332)
-		else: label(NAMES[i],Vector2(377,y-14),40,TEAL,332)
-		label(descriptions[i],Vector2(377,y+(32 if i in [0,ROSE] else 26)),23,Color("865326"),395)
-		var rail=y+43
-		if i<3 or i in [TRAM,ROSE]:
-			for j in 23:
-				draw_line(Vector2(619+j*29,rail),Vector2(616+j*29,rail+8),Color("965024"),14)
-			draw_line(Vector2(601,rail),Vector2(1280,rail),Color("564437"),5)
-			draw_line(Vector2(601,rail-3),Vector2(1280,rail-3),Color("e1ac6d"),3)
-			var w=[185,239,213,0,0,181,160][i]
-			var source=engine_source(i)
-			vehicle(i,Vector2(1130,rail-w*source.size.y/source.size.x*.5+3),w)
-			var cw=[152,173,210,0,0,181,141][i]
-			var ch=[.54,.51,.37,0,0,.415,.61][i]*cw
-			for j in (1 if i==2 else 2):
-				if i==ROSE and j==1: ch=cw*PINK_CAR.size.y/PINK_CAR.size.x
-				vehicle(i,Vector2(1130-w*.5-cw*(.5+j)+4,rail-ch*.5+2),cw,j+1)
-			if i==ROSE:
-				for j in 3:
-					var bob=0.0 if calm else sin(age*3+j*1.6)*4
-					steam_heart(Vector2(1224+39*j,y-9-9*j+bob),31+10*j,1.0,.13*(j-1))
+		var tone=Color("ffe2ee") if i==ROSE else Color("fff3d4")
+		if focus: tone=Color("fff0a0")
+		btn("train"+str(i),rect,"",tone,"",30,focus)
+		var mid=rect.get_center()
+		var tint=RASPBERRY if i==ROSE else TEAL
+		var title="VAPOR DEL MUNDO" if i==0 else pink_name if i==ROSE else NAMES[i]
+		label(title,mid+Vector2(-61,-58),36,tint,503)
+		label(descriptions[i],mid+Vector2(-61,65),21,Color("884720"),496)
+		if i==0: icon("star",mid-Vector2(306,59),36,Color("ed9500"))
+		if i in [1,ROSE]: icon("heart",mid-Vector2(332 if i==ROSE else 306,59),32,RED if i==1 else RASPBERRY)
+		var x=mid.x-61
+		var rail=mid.y+42
+		if i==4:
+			box(Rect2(x-219,rail-77,438,83),Color("a5e2e8"),40,Color("358696"),3)
 		else:
-			if i==3:
-				box(Rect2(607,y+41,668,13),Color("3786ac"),6,TEAL,2)
-				box(Rect2(610,y+36,658,7),Color("28f8fa"),3)
-			else:
-				box(Rect2(622,y-52,652,104),Color("a5e2e8"),50,Color("358696"),4)
-				for s in [671,711,1195,1232]:
-					box(Rect2(s,y-51,10,102),Color("fffef2"),4)
-			var x=950+sin(age*2)*9 if not calm else 950.0
-			vehicle(i,Vector2(x,y-2),359 if i==3 else 319)
-			if i==4: box(Rect2(662,y-38,574,8),Color("ffffff90"),4)
-		draw_circle(Vector2(1390,y+3),45,Color("27602b"),true,-1,true)
-		draw_circle(Vector2(1390,y),44,GREEN,true,-1,true)
-		icon("play",Vector2(1391,y),41,CREAM)
+			draw_line(Vector2(x-221,rail+2),Vector2(x+221,rail+2),Color("88502c") if i!=3 else TEAL,6,true)
+			draw_line(Vector2(x-221,rail-1),Vector2(x+221,rail-1),Color("edb05d") if i!=3 else BLUE,3,true)
+		if i==0:
+			for j in 3:
+				var model=[1,0,5][j]
+				var w=[94,140,183][j]
+				var h=[70,70,68][j]
+				steam_vehicle(model,Vector2(x+[-165,-39,128][j],rail-h*.5),w)
+		elif i in [3,4]:
+			var shift=0.0 if calm else sin(age*2)*8
+			vehicle(i,Vector2(x+shift,rail-37),233 if i==3 else 255)
+		else:
+			var w=[0,180,162,0,0,139,122,98][i]
+			var source=engine_source(i)
+			var cw=[0,125,179,0,0,139,110,97][i]
+			var count=1 if i==2 else 3 if i==MINE else 2
+			var nose=x+(w+cw*count)*.5
+			vehicle(i,Vector2(nose-w*.5,rail-w*source.size.y/source.size.x*.5+2),w)
+			for j in count:
+				var ch=cw*[0,.51,.38,0,0,.415,.61,.76][i]
+				vehicle(i,Vector2(nose-w-cw*(.5+j)+2,rail-ch*.5+2),cw,j+1)
+			if i==ROSE:
+				for j in 2:
+					steam_heart(Vector2(nose+10+j*35,rail-48-j*17),28+j*10,1.0,.16*j)
+		btn("listen"+str(i),Rect2(mid.x+190,mid.y-38,77,77),"",GOLD,"whistle")
+		draw_circle(mid+Vector2(312,4),38,Color("27602b"),true,-1,true)
+		draw_circle(mid+Vector2(312,0),37,GREEN,true,-1,true)
+		icon("play",mid+Vector2(315,0),36,CREAM)
+
+func country(id:int,at:Vector2):
+	draw_set_transform(at)
+	box(Rect2(-27,-18,54,36),Color.WHITE,4,TEAL,2)
+	match id:
+		0: panot(Vector2.ZERO,29,TEAL)
+		1,2:
+			var c=RED if id==2 else Color("ff9228")
+			draw_rect(Rect2(-25,-16,50,10),c)
+			draw_rect(Rect2(-25,6,50,10),RED if id==2 else GREEN)
+			if id==1: draw_circle(Vector2.ZERO,4,BLUE)
+			else: draw_rect(Rect2(-25,-6,50,12),GOLD)
+		3:
+			draw_rect(Rect2(-25,-16,50,32),Color("183970"))
+			for j in [-1,1]:
+				draw_line(Vector2(-24,j*15),Vector2(24,-j*15),Color.WHITE,6)
+				draw_line(Vector2(-24,j*15),Vector2(24,-j*15),RED,3)
+			for j in [Vector2(25,0),Vector2(0,16)]:
+				draw_line(-j,j,Color.WHITE,11)
+				draw_line(-j,j,RED,6)
+		4: draw_circle(Vector2.ZERO,10,Color("c81b3d"),true,-1,true)
+		5:
+			for j in 7: draw_rect(Rect2(-25,-16+j*5,50,2.4),RED)
+			draw_rect(Rect2(-25,-16,23,17),Color("183970"))
+			icon("star",Vector2(-14,-8),12,Color.WHITE)
+	draw_set_transform(Vector2.ZERO)
+
+func world_picker():
+	var steam_menu=popup=="vapor"
+	box(Rect2(90,63,1420,875),CREAM,53,TEAL,8)
+	plaque(Rect2(361,88,878,93),"VAPOR DEL MUNDO" if steam_menu else "ELIGE UN VAGÓN",48)
+	btn("cancel",Rect2(1384,91,85,84),"",CREAM,"close")
+	for i in 6:
+		var r=Rect2(132+450*(i%3),204+320*floori(i/3.0),435,300)
+		var mid=r.get_center()
+		btn("pick"+str(i),r,"",Color("fff1a7") if i==choice else Color("fff9e6"),"",30,i==choice)
+		var rail=mid.y+59
+		var w=[284,169,215,320,301,386][i] if steam_menu else [259,207,268,248,255,248][i]
+		var source=(ENGINE[0] if i==0 else world_rect(i-1)) if steam_menu else world_rect(i+6)
+		var h=w*source.size.y/source.size.x
+		var at=Vector2(mid.x,rail-h*.5+2)
+		draw_line(Vector2(mid.x-191,rail+3),Vector2(mid.x+191,rail+3),Color("85512c"),7)
+		draw_line(Vector2(mid.x-191,rail),Vector2(mid.x+191,rail),Color("e9ab59"),4)
+		if steam_menu:
+			country(i,mid+Vector2(-155,-109))
+			label(PLACES[i],mid+Vector2(28,-109),27,TEAL,284)
+			steam_vehicle(i,at,w)
+			var title="FAVORITO DE MARTÍN" if i==0 else STEAM_NAMES[i]
+			label(title,mid+Vector2(-38,104),32,TEAL,296)
+			btn("listen"+str(i),Rect2(mid.x+114,mid.y+70,73,71),"",GOLD,"whistle")
+		else:
+			label(WAGON_NAMES[i],mid-Vector2(0,109),35)
+			wagon(i,at,w)
+			label(["Para viajar","De la mina","Con contenedores","Con cajas","Del bosque","Con agua"][i],mid+Vector2(-18,104),26,TEAL,300)
+			icon("play",mid+Vector2(161,104),32,GREEN)
+	label("Prueba el silbato amarillo o toca una máquina para conducirla." if steam_menu else "Ponlo en una recta o una curva. ¡El tren lo enganchará al pasar!",Vector2(800,878),31,TEAL,1320)
 
 func picker():
 	if popup=="electricos":
@@ -116,7 +165,7 @@ func picker():
 			draw_line(Vector2(629,rail-3),Vector2(1131,rail-3),Color("ffbb60"),4)
 			electric_vehicle(i,Vector2(770,rail-39),222,true)
 			electric_vehicle(i,Vector2(995,rail-51),229)
-			icon("play",mid+Vector2(383,0),48,GREEN)
+			btn("listen"+str(i),Rect2(mid.x+328,mid.y-42,86,85),"",GOLD,"whistle")
 	elif popup=="paradas":
 		for i in STOPS.size():
 			var r=Rect2(323+323*(i%3),307+223*floori(i/3.0),308,208)
@@ -146,6 +195,9 @@ func picker():
 func over_menu():
 	hits.clear()
 	draw_rect(AREA,Color("002f39a9"))
+	if popup in ["vapor","vagones"]:
+		world_picker()
+		return
 	var titles={"settings":"AJUSTES","saves":"MIS MAQUETAS","challenges":"RETOS","confirm":"¿EMPEZAR DE NUEVO?","help":"CÓMO JUGAR","quit":"¿SALIR DEL JUEGO?","win":"¡MUY BIEN, MARTÍN!"}
 	titles.merge({"electricos":"TREN ELÉCTRICO","paradas":"ELIGE UNA PARADA","vias":"DESVÍOS","music":"MÚSICA DE INICIO"})
 	var small=popup in ["confirm","quit","win"]
@@ -183,6 +235,8 @@ func over_menu():
 					var v=Vector2(rec[0],rec[1])*14+pos+Vector2(24,40)
 					var dirs=Rail.ports(Vector3i(rec[2],rec[3],rec[4]))
 					for d in dirs: draw_line(v,v+Vector2(Rail.STEP[d])*7.5,Color("714622"),6)
+				for car in data.get("wagons",[]):
+					draw_circle(Vector2(car[0],car[1])*14+pos+Vector2(24,40),6,GOLD,true,-1,true)
 				if data.cells.is_empty(): icon("plus",pos+Vector2(143,93),50,TEAL)
 				label(["SANTS","EL OCHO","LIBRE"][i],pos+Vector2(144,201),33)
 			label(save_warning if save_warning!="" else "Cada maqueta guarda tus cambios automáticamente.",Vector2(800,638),29,TEAL,946)
@@ -204,7 +258,7 @@ func over_menu():
 				label(["Construye y conduce","Tres niveles con cada vez más desvíos","Mantén pulsado y suelta para llegar","Junta las luces del Maglev y del Hyperloop"][i],mid+Vector2(32,23),26,TEAL,601)
 				icon("play",mid+Vector2(382,0),42,GREEN)
 		"help":
-			var steps=["Elige una pieza y después una casilla.","Usa GIRAR para orientar la vía o el desvío.","Pon la bandera donde quieras empezar.","Pulsa INICIAR. Pulsa una palanca para cambiar de vía.","Si falta una pieza, REPARAR te enseña dónde."]
+			var steps=["Elige VAGONES y pon uno en la vía para recogerlo.","Usa GIRAR para orientar la vía o el desvío.","Pon la bandera donde quieras empezar.","Pulsa INICIAR. Pulsa una palanca para cambiar de vía.","Si falta una pieza, REPARAR te enseña dónde."]
 			for i in 5:
 				var yy=344+82*i
 				draw_circle(Vector2(374,yy),30,TEAL)
@@ -271,7 +325,7 @@ func hill_view():
 			for b in 3:
 				draw_rect(Rect2(p+Vector2(a*13,-93+b*13),Vector2(13,13)),TEAL if (a+b)%2==0 else Color.WHITE)
 	var heading=atan2(slope(hill_x+30)-slope(hill_x-30),60)
-	var w=307 if train in [3,4] else 242
+	var w=307 if train in [3,4] else minf(328,loco_width()*2.46) if train in [0,MINE] else 242
 	var h=w*engine_source(train).size.y/engine_source(train).size.x
 	var at=Vector2(hill_x,slope(hill_x))+Vector2(0,-.48*h-4).rotated(heading)
 	vehicle(train,at,w,0,heading)
@@ -370,14 +424,14 @@ func crash_view():
 		panot(loco_at+Vector2(-55,-147),96,Color(1,1,1,.9*airborne))
 	# Body and running gear separate as independent rigid toy parts.
 	var rect=engine_source(train)
-	var sheet=PINK if train==ROSE else LOCAL if train==TRAM else FAST if train==2 and electric<2 else TRAINS
+	var sheet=WORLD if train==MINE or (train==0 and steam>0) else PINK if train==ROSE else LOCAL if train==TRAM else FAST if train==2 and electric<2 else TRAINS
 	var whole_width=448.0 if train not in [3,4] else 507.0
 	var scale_part=whole_width/rect.size.x
 	var loose=clampf(t*5,0,1)
 	var body_height=rect.size.y*scale_part
 	var ybase=636-body_height/2
 	loco_at.y+=ybase-555
-	var axle_height=66 if sheet==FAST else [81,57,51,43,33,42,138][train]
+	var axle_height=rect.size.y*.30 if sheet==WORLD else 66 if sheet==FAST else [81,57,51,43,33,42,138][train]
 	var top=rect
 	top.size.y-=axle_height
 	var bottom=Rect2(rect.position+Vector2(0,top.size.y),Vector2(rect.size.x,axle_height))

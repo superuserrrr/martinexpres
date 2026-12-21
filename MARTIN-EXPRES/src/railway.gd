@@ -4,13 +4,17 @@ const W = 18
 const H = 9
 const STEP = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
 const NONE = Vector2i(-100,-100)
-enum { STRAIGHT, CURVE, POINTS, BRIDGE, TUNNEL, STATION, ERASE, START }
+enum { STRAIGHT, CURVE, POINTS, BRIDGE, TUNNEL, STATION, ERASE, START, WAGON }
+enum Wagon { PASSENGERS, COAL, PORT, FREIGHT, LOGS, WATER }
+const WAGON_LIMIT=8
 enum Stop { SANTS, CORNELLA, ESCOLA, AVIS, YAYOS, PRIMA }
 # For points the first four rotations are left-hand and the next four right-hand.
 # Stations have their own layer. Legacy station tiles are converted on import.
 const OPTIONS = [2, 4, 8, 1, 2, 2]
 var tiles: Dictionary = {}
 var stops: Dictionary = {}
+# Parked rolling stock is independent of the rail and station at the same cell.
+var wagons: Dictionary = {}
 var origin := NONE
 var forward := 0
 var cell := NONE
@@ -83,13 +87,20 @@ func rotate_piece(p:Vector2i) -> void:
 	tiles[p]=piece
 	fit_start()
 
+func can_park(p:Vector2i) -> bool:
+	return tiles.has(p) and tiles[p].x in [STRAIGHT,CURVE]
+
 func stamp(p: Vector2i,k:int,r:int=0,stop_id:int=Stop.SANTS) -> void:
 	if not valid(p): return
+	if k==WAGON:
+		if can_park(p) and r>=0 and r<Wagon.size() and (wagons.has(p) or wagons.size()<WAGON_LIMIT):
+			wagons[p]=r
+		return
 	if k==STATION:
 		if stop_id>=0 and stop_id<=Stop.PRIMA: stops[p]=stop_id
 		return
 	if k == ERASE:
-		if stops.erase(p): return
+		if wagons.erase(p) or stops.erase(p): return
 		tiles.erase(p)
 	elif k == START:
 		if not tiles.has(p): return
@@ -106,6 +117,7 @@ func stamp(p: Vector2i,k:int,r:int=0,stop_id:int=Stop.SANTS) -> void:
 			rotate_piece(p)
 	else:
 		tiles[p]=suggest(p,k,r)
+		if not can_park(p): wagons.erase(p)
 	fit_start()
 
 func linked_track(p:Vector2i) -> Vector2i:
@@ -157,6 +169,7 @@ func next_points() -> Vector2i:
 func preset(which:int=0,version:int=3) -> void:
 	tiles.clear()
 	stops.clear()
+	wagons.clear()
 	origin=NONE
 	forward=0
 	stopped=true
@@ -244,7 +257,9 @@ func encode() -> Dictionary:
 		cells.append([p.x,p.y,t.x,t.y,t.z])
 	var signs=[]
 	for p in stops: signs.append([p.x,p.y,stops[p]])
-	return {"cells":cells,"stops":signs,"start":[origin.x,origin.y,forward]}
+	var parked=[]
+	for p in wagons: parked.append([p.x,p.y,wagons[p]])
+	return {"cells":cells,"stops":signs,"wagons":parked,"start":[origin.x,origin.y,forward]}
 
 func restore(data:Dictionary) -> bool:
 	if not (data.get("cells") is Array and data.get("start") is Array): return false
@@ -271,6 +286,18 @@ func restore(data:Dictionary) -> bool:
 		var p=Vector2i(int(rec[0]),int(rec[1]))
 		if not valid(p) or rec[2]<0 or rec[2]>Stop.PRIMA or parsed_stops.has(p): return false
 		parsed_stops[p]=int(rec[2])
+	var parked=data.get("wagons",[])
+	if not parked is Array or parked.size()>WAGON_LIMIT: return false
+	var parsed_wagons={}
+	for rec in parked:
+		if not rec is Array or rec.size()!=3: return false
+		for v in rec:
+			if not (v is int or v is float) or int(v)!=v: return false
+		var p=Vector2i(int(rec[0]),int(rec[1]))
+		if not parsed.has(p) or parsed[p].x not in [STRAIGHT,CURVE] or parsed_wagons.has(p): return false
+		if rec[2]<0 or rec[2]>=Wagon.size(): return false
+		parsed_wagons[p]=int(rec[2])
+	wagons=parsed_wagons
 	tiles=parsed
 	stops=parsed_stops
 	unpack_platforms()
