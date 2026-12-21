@@ -30,7 +30,7 @@ func tap(x,y):
 func test_selectors():
 	g.do_action("depot")
 	await snap("cochera2")
-	tap(725,436)
+	tap(428,421)
 	check(g.popup=="electricos","electric depot menu")
 	await snap("electricos")
 	tap(1075,540)
@@ -64,7 +64,7 @@ func test_selectors():
 	check(g.board.tiles.has(end_cell),"last cell responds")
 	g.do_action("undo")
 	check(g.board.tiles.is_empty(),"clean empty mat")
-	tap(408,917)
+	tap(362,917)
 	check(g.popup=="vias","points chooser")
 	await snap("desvios")
 	tap(1030,485)
@@ -85,7 +85,7 @@ func test_selectors():
 	check(g.board.tiles[p].y==6,"undo points")
 	await snap("solo_desvio")
 	g.do_action("redo")
-	g.press_at(Vector2(839,911))
+	g.press_at(Vector2(757,911))
 	g.release_at(g.cell_pos(Vector2i(7,5)))
 	check(g.popup=="paradas","station drag from tray")
 	await snap("paradas")
@@ -103,6 +103,7 @@ func test_selectors():
 	check(g.popup=="" and g.stop_kind==2,"cancel")
 	g.do_action("slot0")
 	g.do_action("train0")
+	g.do_action("pick0")
 	check(g.snd.voice.stream==g.snd.clips.martin,"steam identification")
 	var branch=Vector2i(5,g.Rail.H-2)
 	var tip=g.lever_tip(branch)
@@ -164,7 +165,7 @@ func test_selectors():
 func test_extras():
 	g.do_action("depot")
 	await snap("siete")
-	tap(1030,825)
+	tap(1030,642)
 	check(g.train==g.TRAM and g.snd.voice.stream==g.snd.clips.tranvia,"green tram")
 	g.do_action("slot0")
 	g.new_layout(0)
@@ -182,7 +183,7 @@ func test_extras():
 	for i in 34: g._process(.0167)
 	await snap("tranvia")
 	tap(1225,930)
-	check(g.whistle_time>0 and g.snd.channels[(g.snd.index+8)%9].stream==g.snd.clips.horn5,"tram bell")
+	check(g.whistle_time>0 and g.snd.horn.stream==g.snd.clips.horn5,"tram bell")
 	var visited=[]
 	var tunnel=false
 	for i in 2550:
@@ -228,7 +229,7 @@ func test_pink_steam():
 	g.do_action("depot")
 	await snap("cochera_rosa")
 	check(g.button_at(Vector2(1270,56))=="challenges","depot challenges still accessible")
-	tap(1040,915)
+	tap(442,865)
 	check(g.page==g.EDIT and g.train==g.ROSE,"pink train by touch")
 	check(g.snd.voice.stream==g.snd.clips.rosa and g.note==g.engine_name(),"pink train voice and name")
 	g.do_action("depot")
@@ -244,7 +245,7 @@ func test_pink_steam():
 	check(g.hearts.size()>=3 and g.smoke.is_empty(),"hearts instead of smoke")
 	await snap("rosa")
 	g.key_action(KEY_H)
-	check(g.snd.channels[(g.snd.index+8)%9].stream==g.snd.clips.horn6,"pink whistle")
+	check(g.snd.horn.stream==g.snd.clips.horn6,"pink whistle")
 	g.paused=true
 	for i in 75: g._process(.0167)
 	check(g.hearts.is_empty(),"hearts dissolve")

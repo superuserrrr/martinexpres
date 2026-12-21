@@ -1,6 +1,8 @@
 extends "res://src/screens.gd"
 
-var save_name:="user://mis_maquetas.json"
+# Read the original workshop only on first run. The two games can coexist.
+var save_name:="user://mis_maquetas_05_vapor.json"
+var legacy_save:="user://mis_maquetas.json"
 const RATES=[0.0,1.22,2.1,3.0,4.0,5.25]
 var depot_back:=TITLE
 var pending:=""
@@ -10,6 +12,7 @@ var handle_pointer:=false
 var launch_target:=0.0
 var station_pause:=0.0
 var game_ready:=false
+var closing:=false
 var restore_engine:=-1
 var speech_delay:=0.0
 var pending_speech:=""
@@ -40,7 +43,10 @@ func _ready():
 		snd.say("inicio")
 
 func load_player():
-	for file in [save_name,save_name+".bak"]:
+	var source=save_name
+	if not FileAccess.file_exists(source) and not FileAccess.file_exists(source+".bak"):
+		source=legacy_save
+	for file in [source,source+".bak"]:
 		if not FileAccess.file_exists(file): continue
 		var json=JSON.new()
 		if json.parse(FileAccess.get_file_as_string(file))!=OK: continue
@@ -66,6 +72,7 @@ func load_player():
 		# The original electric train was the orange regional service.
 		electric=2 if train==2 else 0
 		if data.get("electric") is float or data.get("electric") is int: electric=clampi(int(data.electric),0,2)
+		if data.get("steam") is float or data.get("steam") is int: steam=clampi(int(data.steam),0,STEAM_NAMES.size()-1)
 		muted=data.get("mute",false)==true
 		snd.muted=muted
 		snd.speech=data.get("speech",true)==true
@@ -80,20 +87,27 @@ func save_player():
 	if not f:
 		message("No se ha podido guardar esta vez.")
 		return
-	f.store_string(JSON.stringify({"version":4,"layouts":layouts,"slot":slot,"train":restore_engine if restore_engine>=0 else train,"electric":electric,"mute":muted,"speech":snd.speech,"calm":calm,"intro":snd.intro_format}))
+	f.store_string(JSON.stringify({"version":5,"steam":steam,"layouts":layouts,"slot":slot,"train":restore_engine if restore_engine>=0 else train,"electric":electric,"mute":muted,"speech":snd.speech,"calm":calm,"intro":snd.intro_format}))
 	f.flush()
 	var ok=f.get_error()==OK
 	f.close()
 	if ok:
-		var folder=DirAccess.open("user://")
+		var folder=DirAccess.open(save_name.get_base_dir())
 		var name_local=save_name.get_file()
 		if folder.file_exists(name_local):
 			if folder.rename(name_local,name_local+".bak")!=OK: ok=false
-		if ok: ok=folder.rename(name_local+".new",name_local)==OK
-	if not ok: message("No se ha podido guardar esta vez.")
+		if ok:
+			ok=folder.rename(name_local+".new",name_local)==OK
+			if not ok and folder.file_exists(name_local+".bak"):
+				folder.copy(name_local+".bak",name_local)
+	if not ok:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_name+".new"))
+		message("No se ha podido guardar esta vez.")
 
 func save_layout():
-	layouts[slot]=board.encode()
+	var current=board.encode()
+	if current==layouts[slot]: return
+	layouts[slot]=current
 	save_flash=.59
 	save_player()
 
@@ -129,6 +143,9 @@ func change(where:int):
 	inside_tunnel=false
 	flare=0
 	whistle_time=0
+	snd.horn.stop()
+	snd.brake.stop()
+	coupled.clear()
 	ribbons.clear()
 	arc_clock=.18
 	roll_clock=0
@@ -176,29 +193,37 @@ func choose_engine(i:int):
 	change(EDIT)
 	snd.say("gas" if train==1 else engine_voice(train))
 	if train==1: message("EL TREN DE PAPÁ    ·    DIÉSEL    ·    GASOIL",2.5)
-	elif train in [0,ROSE]: message(engine_name())
+	elif train in [0,ROSE,MINE]: message(engine_name())
 	elif train==2: message(engine_name()+"    ·    ELÉCTRICO")
 
 func start_journey(challenge:=false):
-	if page==EDIT: save_layout()
-	duel=challenge
-	tokens.clear()
-	collected=0
-	if challenge:
-		tokens=board.challenge(level)
-		goal_count=tokens.size()
-		if train in [3,4]:
-			restore_engine=train
-			train=1
-	else: board.restore(layouts[slot])
-	if not board.begin():
+	# A trip collects wagons on a copy. Editing or retrying keeps every parked car.
+	var route=Rail.new()
+	var goals=[]
+	if challenge: goals=route.challenge(level)
+	else: route.restore(board.encode() if page==EDIT else layouts[slot])
+	if not route.begin() or (challenge and goals.is_empty()):
 		message("Coloca una vía para empezar")
 		snd.say("taller")
 		return
 	change(RUN)
+	board=route
+	duel=challenge
+	tokens=goals
+	collected=0
+	if challenge:
+		goal_count=tokens.size()
+		if train in [3,4]:
+			restore_engine=train
+			train=1
 	turnpos=board.next_points()
 	speed=2
-	car_count=0 if challenge or train in [3,4] else 2
+	car_count=0 if challenge or train in [3,4] else 3 if train==MINE else 2
+	# Dropping cars on the layout lets the child choose the whole consist.
+	# Keep both passenger sections of the articulated tram.
+	if not board.wagons.is_empty() and train!=TRAM:
+		car_count=1 if train==ROSE or (train==0 and steam==0) else 0
+	collect_parked(board.origin)
 	stop_routes=board.stop_map()
 	inside_tunnel=board.tiles[board.cell].x==Rail.TUNNEL
 	pending_tunnel=inside_tunnel
@@ -206,7 +231,7 @@ func start_journey(challenge:=false):
 	roll_clock=0
 	snd.say(engine_voice(train))
 	speech_hold=snd.clips[engine_voice(train)].get_length()
-	snd.fx("horn"+str(train),-19)
+	snd.honk(whistle(train),-19)
 	if challenge:
 		message("¡Engancha %d vagones!"%goal_count,2.3)
 		speech_delay=snd.clips[engine_voice(train)].get_length()+.1
@@ -314,11 +339,12 @@ func release_charge():
 		message("¡A MÁXIMA VELOCIDAD!",2.1)
 		snd.say("cumbre")
 		if not calm and train in [3,4]: flare=.88
-	snd.fx("horn"+str(train),-9)
+	snd.honk(whistle(train),-9)
 
 func popup_show(id:String):
 	popup_prev=popup
 	popup=id
+	if id=="challenges": challenge_choice=0
 	charging=false
 	held=""
 	hits.clear()
@@ -332,13 +358,15 @@ func popup_close():
 		held=""
 
 func open_picker(which:String,drop:=INVALID):
-	choice={"paradas":stop_kind,"vias":point_hand,"electricos":electric}[which]
+	choice={"paradas":stop_kind,"vias":point_hand,"electricos":electric,"vapor":steam,"vagones":wagon_kind}[which]
 	pending_cell=drop
 	popup_show(which)
 	snd.say(which)
 
 func select_tool(kind:int,drop:=INVALID):
-	if kind in [Rail.POINTS,Rail.STATION]:
+	if kind==Rail.WAGON:
+		open_picker("vagones",drop)
+	elif kind in [Rail.POINTS,Rail.STATION]:
 		open_picker("vias" if kind==Rail.POINTS else "paradas",drop)
 	else:
 		tool=kind
@@ -353,9 +381,23 @@ func pick_option(i:int):
 	var drop=pending_cell
 	popup_close()
 	last_press=INVALID
+	if mode=="vapor":
+		steam=i
+		choose_engine(0)
+		return
 	if mode=="electricos":
 		electric=i
 		choose_engine(2)
+		return
+	if mode=="vagones":
+		tool=Rail.WAGON
+		wagon_kind=i
+		if drop!=INVALID:
+			painted.clear()
+			paint(drop)
+		else:
+			message(WAGON_NAMES[i]+"   ·   Toca una vía recta o curva")
+			snd.say(PICK_VOICE.vagones[i])
 		return
 	if mode=="paradas":
 		tool=Rail.STATION
@@ -393,7 +435,18 @@ func choose_music():
 func do_action(id:String):
 	if id=="": return
 	snd.fx("click",-16)
-	if id=="train2":
+	if id.begins_with("listen"):
+		var n=int(id.right(1))
+		snd.voice.stop()
+		if popup in ["electricos","vapor"]:
+			choice=n
+			snd.honk(whistle(0 if popup=="vapor" else 2,n))
+		else:
+			depot_choice=n
+			snd.honk(whistle(n))
+	elif id=="train0":
+		open_picker("vapor")
+	elif id=="train2":
 		open_picker("electricos")
 	elif id.begins_with("train"):
 		choose_engine(int(id.right(1)))
@@ -437,8 +490,7 @@ func do_action(id:String):
 				popup_show("confirm")
 			"accept":
 				if popup=="quit":
-					save_player()
-					get_tree().quit()
+					close_game()
 				else:
 					new_layout(2 if pending=="empty" else slot)
 					popup=""
@@ -489,8 +541,13 @@ func do_action(id:String):
 			"pause": paused=not paused
 			"horn":
 				whistle_time=.88
-				snd.fx("horn"+str(4 if page==FUTURE else train),-5)
-			"minus": speed=maxi(1,speed-1)
+				snd.honk(whistle(4 if page==FUTURE else train))
+			"minus":
+				if page==RUN and speed==RATES.size()-1 and not paused and station_pause<=0 and not board.stopped:
+					snd.brake_from_top()
+					flare=0
+					if note=="TREN A MÁXIMA VELOCIDAD": note_time=0
+				speed=maxi(1,speed-1)
 			"plus": accelerate()
 			"reset_run":
 				if page==HILL: reset_hill()
@@ -518,7 +575,18 @@ func rotate_at(p:Vector2i):
 
 func paint(p:Vector2i,drag:=false):
 	if not board.valid(p) or painted.has(p): return
-	if tool in [Rail.ERASE,Rail.STATION]:
+	if tool==Rail.WAGON:
+		if not board.can_park(p):
+			message("Pon el vagón en una recta o una curva")
+			snd.say("ponvia")
+			return
+		if not board.wagons.has(p) and board.wagons.size()>=Rail.WAGON_LIMIT:
+			message("¡Tren completo! Cambia un vagón con la goma.")
+			return
+	if tool in [Rail.POINTS,Rail.TUNNEL,Rail.BRIDGE] and board.wagons.has(p):
+		message("Quita el vagón con la goma primero")
+		return
+	if tool==Rail.STATION or (tool==Rail.ERASE and not board.wagons.has(p)):
 		p=station_at_position(p)
 		if painted.has(p): return
 	if tool==Rail.START and not board.tiles.has(p):
@@ -527,11 +595,14 @@ func paint(p:Vector2i,drag:=false):
 	if painted.is_empty(): remember()
 	painted[p]=true
 	if drag and board.tiles.has(p) and board.tiles[p].x==tool and tool!=Rail.START: return
-	board.stamp(p,tool,orient,stop_kind)
-	if p==cue and tool not in [Rail.STATION,Rail.ERASE]: cue=INVALID
+	board.stamp(p,tool,wagon_kind if tool==Rail.WAGON else orient,stop_kind)
+	if p==cue and tool not in [Rail.STATION,Rail.WAGON,Rail.ERASE]: cue=INVALID
 	last_press=p
 	snd.fx("wood",-7,randf_range(.9,1.18))
 	if tool==Rail.STATION: snd.say(PICK_VOICE.paradas[stop_kind])
+	if tool==Rail.WAGON:
+		snd.say(PICK_VOICE.vagones[wagon_kind])
+		message(WAGON_NAMES[wagon_kind]+"   ·   "+("¡Enganchado!" if p==board.origin else "¡Listo para recoger!"),1.35)
 	save_layout()
 
 func press_at(pos:Vector2):
@@ -541,7 +612,7 @@ func press_at(pos:Vector2):
 	handle_pointer=true
 	painted.clear()
 	if held=="power": arm()
-	if held.begins_with("tool") and int(held.right(1)) not in [Rail.POINTS,Rail.STATION]:
+	if held.begins_with("tool") and int(held.right(1)) not in [Rail.POINTS,Rail.STATION,Rail.WAGON]:
 		tool=int(held.right(1))
 		orient=0
 	if held!="" or popup!="": return
@@ -565,7 +636,7 @@ func move_to(pos:Vector2):
 	if held.begins_with("tool"):
 		# A piece taken from the shelf stays in preview until release.
 		return
-	if paint_mode and tool not in [Rail.START,Rail.POINTS,Rail.STATION]: paint(p,true)
+	if paint_mode and tool not in [Rail.START,Rail.POINTS,Rail.STATION,Rail.WAGON]: paint(p,true)
 
 func release_at(pos:Vector2):
 	var id=held
@@ -597,30 +668,39 @@ func key_action(code:int,ctrl:bool=false):
 	var fire=code in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER]
 	if popup!="":
 		if PICK_VOICE.has(popup):
+			if code==KEY_H and popup in ["electricos","vapor"]: do_action("listen"+str(choice))
 			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT,KEY_TAB]:
-				var step=3 if popup=="paradas" and code in [KEY_UP,KEY_DOWN] else 1
+				var step=3 if popup in ["paradas","vagones","vapor"] and code in [KEY_UP,KEY_DOWN] else 1
 				choice=posmod(choice+(-step if code in [KEY_UP,KEY_LEFT] else step),PICK_VOICE[popup].size())
 				snd.say(PICK_VOICE[popup][choice])
 			if fire: do_action("pick"+str(choice))
+		elif popup=="challenges":
+			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT,KEY_TAB]:
+				challenge_choice=posmod(challenge_choice+(-1 if code in [KEY_UP,KEY_LEFT] else 1),4)
+			if fire: do_action(["free","collect","hill","future"][challenge_choice])
 		elif fire:
 			if popup=="win": do_action("next")
 			elif popup=="help": popup_close()
+			elif popup=="quit": do_action("accept")
 		return
 	if code==KEY_M: do_action("sound")
 	match page:
 		TITLE:
 			if fire: do_action("play")
 		DEPOT:
+			if code==KEY_H: do_action("listen"+str(depot_choice))
+			if code==KEY_TAB: do_action("challenges")
 			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]:
-				depot_choice=posmod(depot_choice+(-1 if code in [KEY_UP,KEY_LEFT] else 1),NAMES.size())
-				snd.say(Sound.NAMES[depot_choice])
+				var step=2 if code in [KEY_UP,KEY_DOWN] else 1
+				depot_choice=posmod(depot_choice+(-step if code in [KEY_UP,KEY_LEFT] else step),NAMES.size())
+				snd.say("vapor" if depot_choice==0 else engine_voice(depot_choice))
 			if fire: do_action("train"+str(depot_choice))
 		EDIT:
 			if code==KEY_SPACE: start_journey()
 			if code==KEY_Z and ctrl: travel_history(false)
 			if code==KEY_Y and ctrl: travel_history(true)
-			if code==KEY_TAB: do_action("tool"+str((tool+1)%8))
-			if code>=KEY_1 and code<=KEY_8: do_action("tool"+str(code-KEY_1))
+			if code==KEY_TAB: do_action("tool"+str((tool+1)%9))
+			if code>=KEY_1 and code<=KEY_9: do_action("tool"+str(code-KEY_1))
 			if code==KEY_R: do_action("rotate")
 			if code==KEY_H and keycell!=INVALID: switch_track(keycell)
 			if code in [KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT]:
@@ -646,6 +726,7 @@ func key_action(code:int,ctrl:bool=false):
 			if fire: arm()
 
 func _input(e):
+	if closing: return
 	if e is InputEventMouseMotion:
 		move_to(e.position)
 	elif e is InputEventMouseButton:
@@ -655,14 +736,26 @@ func _input(e):
 		elif e.button_index==MOUSE_BUTTON_RIGHT and e.pressed and page==EDIT and popup=="":
 			rotate_at(grid_at(e.position))
 	elif e is InputEventKey and not e.echo:
-		if e.pressed: key_action(e.keycode,e.ctrl_pressed)
+		if e.pressed:
+			var key=e.keycode
+			if key==KEY_EQUAL and (e.shift_pressed or e.unicode==43): key=KEY_PLUS
+			key_action(key,e.ctrl_pressed)
 		elif e.keycode in [KEY_ENTER,KEY_SPACE,KEY_KP_ENTER] and page in [HILL,FUTURE]: release_charge()
 	queue_redraw()
 
+# The audio server needs a brief moment to release the last sound on exit.
+func close_game():
+	if closing: return
+	closing=true
+	save_player()
+	snd.silence()
+	await get_tree().create_timer(.2).timeout
+	get_tree().quit()
+
 func _notification(what):
-	if not game_ready: return
+	if not game_ready or closing: return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
-		if popup=="quit": get_tree().quit()
+		if popup=="quit": close_game()
 		else: popup_show("quit")
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		held=""
@@ -671,6 +764,17 @@ func _notification(what):
 		charging=false
 		if page==RUN: paused=true
 		save_player()
+
+func collect_parked(p:Vector2i):
+	if not board.wagons.has(p): return
+	coupled.append(board.wagons[p])
+	board.wagons.erase(p)
+	car_count+=1
+	if p!=board.origin:
+		snd.fx("klink",-7)
+		if not calm:
+			for i in 10: add_spark(cell_pos(p),GOLD)
+		message("¡ENGANCHADO!    "+WAGON_NAMES[coupled.back()],1.1)
 
 func move_train(dt:float):
 	if station_pause>0:
@@ -698,6 +802,7 @@ func move_train(dt:float):
 		enter_crash()
 		return
 	for p in board.visits:
+		collect_parked(p)
 		if p in tokens:
 			tokens.erase(p)
 			car_count+=1
@@ -725,7 +830,7 @@ func move_train(dt:float):
 		if train in [0,ROSE] and not calm and not inside_tunnel:
 			var pt=board.sample(0)
 			var pos=EDGE+Vector2(pt.x,pt.y)*TILE
-			var funnel=Vector2(25,-28) if train==ROSE else Vector2(28,-21)
+			var funnel=Vector2(25,-28) if train==ROSE else FLUES[steam]
 			emit_steam(pos+cab_offset(pt.z,funnel))
 	if train in [2,TRAM] and not calm and not inside_tunnel:
 		arc_clock-=dt
@@ -743,6 +848,7 @@ func emit_steam(at:Vector2):
 		smoke.append([at,0.0])
 
 func steam_beat(pitch:float):
+	if train==0: pitch*=[1.0,1.26,1.1,.94,.87,.76][steam]
 	crank=1-crank
 	snd.fx("biela"+str(crank),-13,pitch)
 	snd.fx("chuff",-19,pitch)
@@ -784,7 +890,7 @@ func advance_hill(dt):
 			if roll_clock>103:
 				roll_clock=0
 				if not calm:
-					var funnel=Vector2(62,-143) if train==ROSE else Vector2(65,-112)
+					var funnel=Vector2(62,-143) if train==ROSE else FLUES[steam]*2.4-Vector2(0,66)
 					emit_steam(axle+funnel.rotated(heading))
 				steam_beat(.89+v/3200.0)
 
@@ -798,7 +904,7 @@ func advance_crash(dt):
 		crash_tick+=1
 
 func _process(delta):
-	if not game_ready: return
+	if not game_ready or closing: return
 	var dt=minf(delta,.075)
 	age+=dt
 	flare=maxf(0,flare-dt)

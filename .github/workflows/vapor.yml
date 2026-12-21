@@ -1,0 +1,61 @@
+name: Vapor del mundo para la 0.5.0
+on:
+  push:
+    branches: [ampliacion-0.5.0]
+    tags: [v0.5.0-vapor.1]
+
+permissions: {}
+
+jobs:
+  comprobar:
+    name: Instalar, actualizar y probar en Windows
+    runs-on: windows-2022
+    timeout-minutes: 13
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python -u package/tests/windows.py
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          PYTHONUTF8: '1'
+
+  publicar:
+    name: Publicar el instalador verificado
+    if: github.repository == 'superuserrrr/martinexpres' && github.ref == 'refs/tags/v0.5.0-vapor.1'
+    needs: comprobar
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    env:
+      ARCHIVOS: a6e6cbaee5721f133c8d12b1663faf9c410ab707
+      ARCHIVO: MARTIN-EXPRES-0.5.0-Vapor-Instalador-x64.exe
+      SUMA: 876a978dc2585741e90d6b8290019ce231e2d5bfffc7cb7f931db62eb4ca5163
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Descargar solo el instalador público verificado
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$ARCHIVOS/v0.5.0-vapor/$ARCHIVO" -o "$ARCHIVO"
+          echo "$SUMA  $ARCHIVO" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+      - name: Conservar la 0.5.0 como versión estable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVO" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "MARTIN EXPRES 0.5.0.1 · Vapor del mundo" --prerelease --latest=false --notes-file package/NOTAS.md
+      - name: Descargar de nuevo y comprobar los dos archivos
+        run: |
+          set -euo pipefail
+          for archivo in "$ARCHIVO" SHA256SUMS.txt; do
+            curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$archivo" -o recibido
+            cmp "$archivo" recibido
+            echo "OK $archivo"
+          done

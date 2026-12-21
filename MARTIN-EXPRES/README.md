@@ -1,41 +1,23 @@
-# MARTIN EXPRES
+# MARTIN EXPRES · 0.5.0.1
 
-Juego 2D local para Windows x64. La carpeta `MARTIN-EXPRES` contiene el proyecto de Godot 4.7.2 estable y sus recursos. La guía para familias está en `package/LEEME.txt`.
+Esta rama parte de la etiqueta v0.5.0, commit 034b239. Conserva el proyecto, la escena inicial, la configuración gráfica y el motor de Windows de 64 bits de esa versión. La revisión del instalador es 0.5.0.1. El juego muestra «Vapor del mundo» para identificar la ampliación.
 
-## Estructura
+## Instalador único
 
-- `src/railway.gd` define las conexiones de la cuadrícula, las agujas, los puentes, el muestreo de cada vagón en el recorrido y la serialización.
-- `src/ui.gd`, `src/table.gd` y `src/screens.gd` dibujan las pantallas con las piezas de los atlas de `art`.
-- `src/game.gd` coordina entrada de ratón, táctil y teclado, estados, sonidos, guardado y retos.
-- `src/sounds.gd` carga sonidos y voz de `audio`. El diésel usa `gas.wav` al elegirlo y `diesel.wav` al arrancar. Sus vagones proceden de `puerto.png`.
-- Los tres tableros se guardan en `user://mis_maquetas.json`. El respaldo se llama `mis_maquetas.json.bak`. Las pruebas de persistencia emplean un archivo distinto.
+Usa Godot 4.7.2 estable con sus plantillas, Python 3.10 o posterior y NSIS 3.11. Descarga el [ZIP portátil público de la 0.5.0](https://github.com/superuserrrr/martinexpres/releases/download/v0.5.0/MARTIN-EXPRES-Portable.zip) y guárdalo en la raíz del repositorio. Ejecuta desde esa raíz el siguiente comando.
 
-## Reproducir la compilación
+```sh
+python package/packaging.py --base MARTIN-EXPRES-Portable.zip --output builds/vapor
+```
 
-Abre `project.godot` con Godot 4.7.2 y sus plantillas oficiales de exportación. La opción de exportación es **Windows Desktop**. El ejecutable y el archivo PCK deben permanecer juntos.
+El proceso importa recursos, ejecuta las cinco pruebas y exporta el paquete del juego. Comprueba el SHA-256 del ZIP y del ejecutable original, conserva sus licencias y genera un único instalador con su suma de verificación. Usa una carpeta de salida nueva. Puedes indicar las rutas de Godot y NSIS mediante `GODOT` y `MAKENSIS`. La compilación pública rechaza los recursos familiares.
 
-En Linux, desde la raíz que contiene el proyecto y `package`, instala Godot con sus plantillas de Windows, Python 3 y NSIS 3.11. Ejecuta `bash package/prepare.sh`. El instalador utiliza el icono del panot extraído de los recursos que genera Godot. El proyecto solo requiere el motor estándar, sin extensiones. La aplicación no solicita credenciales ni consulta servicios externos.
+En Windows se puede añadir `--signed` con SignTool del SDK, `MARTIN_TIMESTAMP_URL` y un certificado del almacén personal indicado por `MARTIN_CERT_SHA1`. Para Microsoft Artifact Signing utiliza en su lugar `MARTIN_SIGN_DLIB` y `MARTIN_SIGN_METADATA` con sus rutas absolutas y una cuenta autenticada. Se firma una copia del ejecutable, después el desinstalador y el instalador. Cada firma se verifica antes de continuar. Mantén credenciales y certificados fuera del repositorio. El ejecutable firmado cambiará de huella. Las pruebas de esta entrega comprueban específicamente los binarios sin firmar publicados.
 
-## Pruebas independientes
+## Guardado y pruebas
 
-Dentro de la carpeta del proyecto, ejecuta `godot --headless --import` y después `godot --headless --script res://tests/rails.gd`, `godot --headless --script res://tests/saving.gd` y `godot --headless --script res://tests/check.gd`. Para capturar imágenes del banco de pruebas, define `MARTIN_CAPTURE` con la ruta absoluta de una carpeta existente y ejecuta la última orden con pantalla virtual en lugar de `--headless`.
+El primer inicio lee las tres mesas de `user://mis_maquetas.json` o su copia de respaldo. Los cambios se guardan en `user://mis_maquetas_05_vapor.json`. El desinstalador deja los datos del usuario en el equipo.
 
-## Novedades de la versión 0.5
+Abre `project.godot` con Godot y pulsa F5 para desarrollar. Desde esta carpeta ejecuta `godot --headless --import` y después `godot --headless -s res://tests/world.gd`. Repite con `rails.gd`, `saving.gd`, `intro.gd` y `check.gd`.
 
-La séptima fila de la cochera permite elegir la locomotora rosa. Tiene ténder, coche de pasajeros, silbato y corazones de vapor. La selección queda guardada junto a las maquetas. El botón **Retos** está en la parte superior de la cochera.
-
-## Novedades de la versión 0.4
-
-Las paradas tienen su propia capa y conservan la forma de las vías. Las maquetas anteriores se convierten al abrirlas. Hay seis paradas, un tranvía articulado y tres circuitos de recogida de vagones. Pulsa **Pitar** o **H** durante el viaje. En ajustes puedes elegir una melodía local de portada y desactivar los efectos intensos con el movimiento suave.
-
-La música elegida solo se copia en la carpeta local del usuario. La prueba `godot --headless --script res://tests/intro.gd` comprueba la importación, la salida de la portada y que la música no se repita.
-
-## Tablero
-
-El tablero tiene 18 columnas y 9 filas. Los circuitos de ejemplo, el reto de los vagones y las miniaturas usan el nuevo tamaño. Las maquetas personalizadas de las versiones 0.1 y 0.2 conservan todas sus piezas y la posición de salida. Solo los modelos de ejemplo intactos se amplían automáticamente.
-
-Cada desvío conserva su lado al girar y guarda la posición inicial de la palanca. Se puede ajustar antes de arrancar o durante la marcha. Las estaciones de Sants, Cornellà y Escola Sagrada Família ocupan una pieza recta. Los nombres de las estaciones y de los monumentos se pueden escuchar sin conexión. La cochera permite escoger AVE, iryo o Rodalies como tren eléctrico. En el Maglev y el Hyperloop, el acelerador selecciona la velocidad máxima en un toque.
-
-Las maquetas de la versión 0.1 se conservan al instalar la actualización. Las estaciones originales siguen siendo Sants y el eléctrico original corresponde a Rodalies. El archivo de guardado de la versión 0.2 incluye el modelo eléctrico y el identificador de cada parada.
-
-Cada maqueta admite un convoy activo. Los puentes representan pasos a distinta altura y el tramo de túnel es recto. El descarrilamiento cómico se produce al encontrar una vía ausente o incompatible. Los escenarios combinan monumentos de Barcelona a escala de juguete. El Hyperloop figura como propuesta de futuro.
+El flujo de GitHub Actions instala el programa en una máquina temporal de Windows Server 2022, comprueba los accesos directos, las actualizaciones y la desinstalación y ejecuta las pruebas de Godot. El control de aplicaciones de Windows 11 requiere una comprobación independiente.

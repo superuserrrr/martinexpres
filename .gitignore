@@ -8,3 +8,8 @@ builds/
 __pycache__/
 .DS_Store
 .env
+MARTIN-EXPRES/audio/portada.mp3*
+
+*.pfx
+*.p12
+*.key

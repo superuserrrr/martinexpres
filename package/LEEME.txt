@@ -1,10 +1,31 @@
-MARTIN EXPRES  ·  0.5.0
-Trenes de Barcelona y Cornellà
+MARTIN EXPRES 0.5.0.1   ·   VAPOR DEL MUNDO
+Para Windows 10 y 11 de 64 bits (Intel o AMD)
 
-INSTALACIÓN EN WINDOWS DE 64 BITS
-Abre MARTIN-EXPRES-Instalador.exe y sigue los pasos. Usa el acceso
-MARTIN EXPRES del escritorio o del menú Inicio para jugar sin Internet.
-Si ya tenías una versión instalada, ciérrala antes de actualizarla.
+INSTALAR O ACTUALIZAR
+1. Cierra MARTIN EXPRES si está abierto.
+2. Abre MARTIN-EXPRES-0.5.0-Vapor-Instalador-x64.exe.
+   El asistente instala el juego completo para tu usuario. Si ya tenías
+   la 0.5.0, se actualiza en la misma carpeta.
+3. Abre MARTIN EXPRES desde el escritorio o el menú Inicio. Comprueba
+   que en la portada aparece VAPOR DEL MUNDO junto al panot.
+
+Windows puede bloquear programas sin una firma de confianza.
+Mantén activas las protecciones de tu equipo.
+
+NOVEDADES
+Elige VAPOR DEL MUNDO para probar seis locomotoras, desde la pequeña
+Darjeeling de la India hasta la enorme Big Boy de Estados Unidos.
+El TREN DE LA MINA tiene tres vagonetas. El silbato amarillo o H
+permite escuchar cada modelo antes de elegirlo. Los quince sonidos
+son recreaciones de juguete. Al bajar desde la velocidad máxima
+durante la marcha se oye un frenazo breve.
+
+En el taller pulsa VAGONES o 9. Pon pasajeros, carbón, contenedores
+del puerto, mercancías, troncos o una cisterna en rectas o curvas.
+Puedes dejar hasta ocho vagones. Coloca uno sobre la locomotora
+para salir con él. El tren engancha los demás al pasar. La goma
+retira el vagón antes que la parada o la vía. Al volver al taller
+los vagones reaparecen donde los pusiste.
 
 PULSA JUGAR
 Elige el diésel amarillo con el corazón. Es EL TREN DE PAPÁ.
@@ -36,7 +57,7 @@ salidas. La palanca roja indica qué camino tomará el tren cuando
 venga por la vía que se divide. Tócala antes de iniciar o en marcha.
 Si el tren viene desde uno de los dos ramales, se reincorpora a la vía
 principal. En la maqueta SANTS, prueba a cambiar la primera palanca.
-Por dentro rodearás el taxi. Por fuera llegarás a la escuela.
+Elige la vía interior o sigue hacia la escuela.
 
 PARADAS
 Elige SANTS, CORNELLÀ, ESCOLA SAGRADA FAMÍLIA, CASA AVIS, CASA YAYOS
@@ -86,9 +107,8 @@ Esc vuelve o pausa. F11 cambia la pantalla. M activa o desactiva el sonido.
 Los botones grandes también funcionan con el dedo o el lápiz digital.
 
 ARCHIVOS
-En la versión portátil extrae primero el ZIP completo. Mantén juntos
-MARTIN EXPRES.exe y MARTIN EXPRES.pck. Abre el .exe.
-El instalador crea accesos en el escritorio y el menú Inicio del usuario.
+La ampliación lee tus maquetas de la 0.5.0 la primera vez y guarda los
+cambios en mis_maquetas_05_vapor.json. El archivo anterior se conserva.
 Las maquetas se guardan en %APPDATA%\Godot\app_userdata\MARTIN EXPRES
 y se conservan al desinstalar. No se necesita conexión.
 Tus antiguos circuitos siguen disponibles. Puedes añadir las estaciones

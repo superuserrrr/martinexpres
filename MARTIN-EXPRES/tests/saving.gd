@@ -105,6 +105,9 @@ func test():
 		return
 	print("Save, recovery, v1 and v2 layouts, new grid limits and pink engine OK")
 	g.snd.silence()
+	for suffix in ["",".bak",".new"]:
+		var path=g.save_name+suffix
+		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	await create_timer(.30).timeout
 	g.queue_free()
 	await process_frame

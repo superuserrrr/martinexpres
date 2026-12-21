@@ -21,7 +21,7 @@ func test_intro():
 	else:
 		for ext in ["mp3","ogg","wav"]:
 			var path=src.path_join("intro."+ext)
-			if not sound.import_song(path) or not sound.import_song(path) or sound.intro_format!=ext:
+			if not sound.import_song(path) or sound.intro_format!=ext:
 				printerr("Cannot import ",ext)
 				quit(1)
 				return

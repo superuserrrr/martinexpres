@@ -1,32 +1,22 @@
-# MARTIN EXPRES
+# MARTIN EXPRES · Vapor del mundo
 
-Juego de trenes en 2D hecho con Godot. Construye una maqueta, coloca paradas y cambia los desvíos mientras el tren recorre una Barcelona de juguete.
+Construye una maqueta de Barcelona y Cornellà, prepara tus vagones y cambia los desvíos durante el viaje. Puedes jugar sin Internet con ratón, teclado o pantalla táctil.
 
-**[Descargar el instalador para Windows de 64 bits (.exe)](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Instalador.exe)**
+**[Descargar el instalador completo para Windows de 64 bits](https://raw.githubusercontent.com/superuserrrr/martinexpres/a6e6cbaee5721f133c8d12b1663faf9c410ab707/v0.5.0-vapor/MARTIN-EXPRES-0.5.0-Vapor-Instalador-x64.exe)** · [SHA-256](https://raw.githubusercontent.com/superuserrrr/martinexpres/a6e6cbaee5721f133c8d12b1663faf9c410ab707/v0.5.0-vapor/SHA256-INSTALADOR.txt)
 
-Cierra el juego si lo tienes abierto, ejecuta el instalador y abre **MARTIN EXPRES** desde el escritorio. La actualización conserva las maquetas. El instalador no tiene firma digital y Windows puede mostrar un aviso de editor desconocido.
+Cierra el juego, abre el instalador y sigue el asistente. Abre **MARTIN EXPRES** desde el escritorio o Inicio y busca **VAPOR DEL MUNDO** en la portada. El instalador sirve tanto para una instalación nueva como para actualizar la 0.5.0.
 
-También puedes [descargar la versión portátil](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/MARTIN-EXPRES-Portable.zip). Extrae el ZIP completo y abre `MARTIN EXPRES.exe` en la carpeta extraída.
+Esta edición 0.5.0.1 parte de la [0.5.0 original](https://github.com/superuserrrr/martinexpres/releases/tag/v0.5.0). Conserva su ejecutable y guarda las maquetas nuevas en un archivo aparte. Los ejecutables carecen de firma de confianza y Windows puede bloquearlos. Mantén activas las protecciones del equipo.
 
-[Ver las novedades de la última versión](https://github.com/superuserrrr/martinexpres/releases/latest) · [Sumas de verificación SHA-256](https://raw.githubusercontent.com/superuserrrr/martinexpres/refs/heads/descargas/SHA256SUMS.txt)
-
-![Locomotora rosa soltando corazones de vapor en el Tibidabo](docs/tibidabo.png)
+![Las seis locomotoras de vapor y sus silbatos](docs/vapor.png)
 
 ## Cómo jugar
 
-1. Elige uno de los siete vehículos de **Mi cochera**. La locomotora rosa de la última fila suelta corazones de vapor.
-2. Coloca piezas en la cuadrícula. Las paradas se pueden poner sobre una vía o a su lado.
-3. Pulsa **Iniciar**. Toca una palanca roja para cambiar de ruta y **Pitar** para hacer sonar el tren.
-4. En **Retos** puedes recoger vagones en tres niveles, subir al Tibidabo o sincronizar dos trenes futuristas.
+1. En **Mi cochera** prueba un silbato con el botón amarillo o **H**. Elige una máquina de vapor, el tren de la mina o tu vehículo favorito.
+2. En el taller coloca vías, paradas y desvíos. Pulsa **Vagones** o **9** para elegir pasajeros, carbón, contenedores, mercancías, troncos o una cisterna.
+3. Deja hasta ocho vagones en rectas o curvas. Pulsa **Iniciar** y el tren los irá enganchando. Al volver al taller reaparecerán en sus casillas.
+4. **↑** y **↓** cambian la velocidad. Al bajar desde la máxima se oye el frenazo. Usa **←** o **→** para el próximo desvío, **H** para pitar y **Espacio** para pausar.
 
-Usa **Espacio** para iniciar o pausar, **↑** y **↓** para regular la velocidad, **←** o **→** para cambiar el próximo desvío y **H** para pitar.
+![La Big Boy de viaje por la maqueta](docs/marcha.png)
 
-![Tranvía verde en un circuito con desvíos y estaciones](docs/tranvia.png)
-
-## Abrir el proyecto
-
-Importa `MARTIN-EXPRES/project.godot` con Godot 4.7.2 y pulsa **F5**. Para generar una versión de Windows de 64 bits, instala las plantillas de exportación de Godot y usa el perfil **Windows Desktop**.
-
-El juego funciona sin Internet. Las partidas y la música de inicio que elijas se guardan en el equipo.
-
-Las licencias de los recursos están en [licenses](MARTIN-EXPRES/licenses/).
+[Guía del juego](package/LEEME.txt) · [Código y pruebas](MARTIN-EXPRES/README.md) · [Licencias](MARTIN-EXPRES/licenses/)

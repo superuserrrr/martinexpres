@@ -36,6 +36,7 @@ var hearts:=[]
 const HEART_LIFETIME=1.16
 var flashy:=[]
 var car_count:=2
+var coupled:=[]
 var turnpos:=INVALID
 var paint_mode:=false
 var painted:={}
@@ -218,6 +219,22 @@ func show_stop(p:Vector2i,id:int):
 		label("SAGRADA FAMÍLIA",sign+Vector2(0,8),16,CREAM,w-9)
 	else: label(STOPS[id],sign,21,CREAM,w-10)
 
+func parked_car(p:Vector2i,kind:int,preview:=false):
+	var tile=board.tiles[p]
+	var dirs=Rail.ports(tile)
+	var pose=Rail.pose(p,dirs[0],dirs[1],Rail.length_of(dirs[0],dirs[1])*.5)
+	var at=EDGE+Vector2(pose.x,pose.y)*TILE
+	var angle=wrapf(pose.z,-PI*.5,PI*.5)
+	var w=66
+	if p==board.origin:
+		# A badge on the cab means the car will be coupled before departure.
+		angle=0
+		w=49
+		at=cell_pos(p)+Vector2(-20,-26 if p.y>0 else 26)
+	draw_circle(at,w*.54,Color("fff0a5ec"))
+	draw_circle(at,w*.54,GOLD,false,3,true)
+	wagon(kind,at,w,angle,.55 if preview else 1.0)
+
 func draw_route():
 	show_grass()
 	var theme=train if page==RUN and train in [3,4] else 0
@@ -237,14 +254,17 @@ func draw_route():
 			Rail.TUNNEL:
 				if page==EDIT: prop(4,at-Vector2(0,10),93)
 	for p in board.stops: show_stop(p,board.stops[p])
+	for p in board.wagons:
+		if p!=board.origin: parked_car(p,board.wagons[p])
 	if page==EDIT:
 		if board.origin!=INVALID:
 			var from=cell_pos(board.origin)
 			var v=Vector2(Rail.STEP[board.forward])
-			vehicle(train,from-Vector2(0,4),101,0,0.0 if board.forward%2==0 else v.angle(),board.forward==2)
+			vehicle(train,from-Vector2(0,4),loco_width(),0,0.0 if board.forward%2==0 else v.angle(),board.forward==2)
 			draw_set_transform(from+v*49,v.angle())
 			poly([Vector2(-4,-10),Vector2(11,0),Vector2(-4,10)],TEAL)
 			draw_set_transform(Vector2.ZERO)
+			if board.wagons.has(board.origin): parked_car(board.origin,board.wagons[board.origin])
 		var cursor=keycell if keycell!=INVALID else grid_at(pointer)
 		if cue!=INVALID and board.valid(cue):
 			var q=cell_pos(cue)
@@ -258,6 +278,8 @@ func draw_route():
 			var mid=cell_pos(cursor)
 			box(Rect2(mid-CELL_BOX*.5,CELL_BOX),Color("ffffbe66"),12,Color("ffffdd"),4)
 			var preview=int(held.right(1)) if held.begins_with("tool") else tool
+			if preview==Rail.WAGON and board.can_park(cursor) and not board.wagons.has(cursor):
+				parked_car(cursor,wagon_kind,true)
 			if not board.tiles.has(cursor) and not board.stops.has(cursor) and station_at_position(cursor)==cursor and preview<Rail.ERASE:
 				var angle=orient if preview==tool else 1+4*point_hand if preview==Rail.POINTS else 0
 				var pick=board.suggest(cursor,preview,angle)
@@ -290,21 +312,24 @@ func draw_route():
 					draw_set_transform(Vector2.ZERO)
 
 func show_convoy():
+	var standard=car_count-coupled.size()
 	for i in range(car_count,-1,-1):
-		var pos=board.sample((i*77.0+4.0)/TILE if i>0 else 0)
+		var pos=board.sample((i*77.0+4.0+(loco_width()-98.0)*.5)/TILE if i>0 else 0)
 		if pos==null: continue
 		var point=EDGE+Vector2(pos.x,pos.y)*TILE
 		var ang=wrapf(pos.z,-PI,PI)
 		var mirror=abs(ang)>PI*.5
 		if mirror: ang=wrapf(ang+PI,-PI,PI)
 		draw_circle(point+Vector2(0,5),23,SHADOW)
-		var w=(87 if i==0 else 81) if train==TRAM else 98 if i==0 else 78
-		if train in [3,4]: w=106
+		var w=loco_width() if i==0 else 81 if train==TRAM else 78
 		if train in [3,4]: point.y+=sin(age*5)*2
 		if i==0 and train in [3,4] and speed==5 and not calm and not paused and not board.stopped:
 			draw_wake(point,pos.z)
-		var tram_section=(2 if i==car_count and i>0 else 1 if i>0 else 0) if train==TRAM else i
-		vehicle(train,point,w,tram_section,ang,mirror)
+		if i>standard:
+			wagon(coupled[i-standard-1],point,w,ang)
+		else:
+			var tram_section=(2 if i==standard and i>0 else 1 if i>0 else 0) if train==TRAM else i
+			vehicle(train,point,w,tram_section,ang,mirror)
 		if i==0 and whistle_time>0 and not calm:
 			for ring in 2:
 				draw_arc(point-Vector2(0,14),28+ring*13+(1-whistle_time)*27,-2.1,-1.0,12,CREAM,4,true)
@@ -322,10 +347,13 @@ func table_header():
 		btn("help",Rect2(1506,12,76,75),"?",CREAM,"",48)
 		if save_flash>0: icon("star",Vector2(1016,51),38,GOLD)
 		box(Rect2(36,875,1176,117),CREAM,35,Color("995a29"),3)
-		for i in 8:
-			var r=Rect2(48+i*145,882,136,102)
+		for i in 9:
+			var r=Rect2(47+i*129,882,121,102)
 			btn("tool"+str(i),r,"",GOLD if tool==i else CREAM,"",28,tool==i)
-			if i in [Rail.POINTS,Rail.STATION]:
+			if i==Rail.WAGON:
+				wagon(wagon_kind,r.get_center()-Vector2(0,14),70)
+				label("VAGONES",r.get_center()+Vector2(0,29),21,TEAL,109)
+			elif i in [Rail.POINTS,Rail.STATION]:
 				tile_icon(i,r.get_center()-Vector2(0,15),61,orient if tool==i else 1+4*point_hand)
 				label("DESVÍOS" if i==Rail.POINTS else "PARADAS",r.get_center()+Vector2(0,29),22,TEAL,120)
 			else:
@@ -335,7 +363,16 @@ func table_header():
 		if duel: plaque(Rect2(507,13,327,73),"NIVEL %d    ·    VAGONES %d/%d"%[level+1,collected,goal_count],25,false)
 		if note_time>0 and popup=="":
 			plaque(Rect2(840,13,466,73) if duel else Rect2(521,13,781,73),note,32,not duel)
-		elif not duel: plaque(Rect2(545,13,300,73),"MARTIN EXPRES",29)
+		elif not duel:
+			if not board.wagons.is_empty() or not coupled.is_empty():
+				box(Rect2(510,13,800,73),TEAL,26,CREAM,3)
+				var first=910-(coupled.size()+board.wagons.size()-1)*44
+				var cars=coupled+board.wagons.values()
+				for i in cars.size():
+					var at=Vector2(first+i*88,49)
+					if i<coupled.size(): draw_circle(at,30,GOLD)
+					wagon(cars[i],at,72,0,1.0 if i<coupled.size() else .45)
+			else: plaque(Rect2(545,13,300,73),"MARTIN EXPRES",29)
 		btn("sound",Rect2(1325,12,77,75),"",CREAM,"silent" if muted else "sound")
 		btn("pause",Rect2(1418,12,160,75),"SIGUE" if paused else "PAUSA",GREEN if paused else CREAM,"play" if paused else "pause",26)
 		btn("edit",Rect2(24,878,310,108),"TALLER",CREAM,"tool",40)
