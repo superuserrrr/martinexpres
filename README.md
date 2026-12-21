@@ -18,11 +18,11 @@ Las ediciones de 32 bits y navegador se mantienen en el [archivo de la versión 
 
 Los nombres sin sufijo y los que terminan en `x64` corresponden a la 0.5.0. Los archivos `x86` y `Navegador` corresponden a la 0.5.3. [Consultar las sumas de toda la rama](SHA256SUMS.txt).
 
-## Ampliación para la 0.5.0 de 64 bits
+## Vapor del mundo para Windows de 64 bits · 0.5.0.1
 
-[Descargar Vapor del mundo para la 0.5.0](v0.5.0-vapor/MARTIN-EXPRES-0.5.0-Vapor.zip) · [SHA-256](v0.5.0-vapor/SHA256SUMS.txt)
+**[Descargar el instalador completo](v0.5.0-vapor/MARTIN-EXPRES-0.5.0-Vapor-Instalador-x64.exe)** · [SHA-256](v0.5.0-vapor/SHA256-INSTALADOR.txt)
 
-Cierra el juego. Guarda el archivo original `MARTIN EXPRES.pck` en otra carpeta y coloca el del ZIP en la carpeta del juego. Abre tu acceso directo habitual. La ampliación conserva el ejecutable original y guarda las maquetas por separado.
+Cierra MARTIN EXPRES, ejecuta el asistente y abre el acceso directo habitual. Esta edición utiliza el mismo ejecutable del juego que la 0.5.0. Guarda los cambios en las maquetas por separado. El instalador es nuevo y carece de firma de confianza. Windows puede bloquearlo.
 
 ## Otra versión de prueba
 
