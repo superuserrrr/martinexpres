@@ -17,3 +17,7 @@ El instalador original carece de firma digital de confianza. Windows 11 puede bl
 Las ediciones de 32 bits y navegador se mantienen en el [archivo de la versión 0.5.3](https://github.com/superuserrrr/martinexpres/releases/tag/v0.5.3).
 
 Los nombres sin sufijo y los que terminan en `x64` corresponden a la 0.5.0. Los archivos `x86` y `Navegador` corresponden a la 0.5.3. [Consultar las sumas de toda la rama](SHA256SUMS.txt).
+
+## Nueva versión de prueba
+
+[0.6.0 · Vapor del mundo](v0.6.0) incluye instaladores y archivos portátiles para Windows de 32 y 64 bits. Se conserva la 0.5.0 como descarga principal. Los ejecutables carecen de firma de confianza.
